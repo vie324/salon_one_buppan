@@ -232,9 +232,52 @@
   @keyframes toastIn{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
   .toast svg{color:var(--brand)}
 
+  /* ===== capability config（運用モード / 機能ON-OFF） ===== */
+  .mode-chip{display:flex;align-items:center;gap:7px;background:var(--brand-sub);border:1px solid var(--brand-sub);border-radius:8px;padding:7px 12px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .mode-chip:hover{background:var(--brand-sub-hover)}
+  .mode-chip svg{color:var(--brand);flex-shrink:0}
+  .mode-chip b{color:var(--brand);font-weight:800;margin-left:1px}
+  .mode-cards .rc{display:flex;flex-direction:column}
+  .mode-cards .rc .rc-d{flex:1}
+  .mode-cards .rc .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+  .mode-cards .rc .tags span{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--base-muted);color:var(--s600)}
+  .mode-cards .rc.sel .tags span{background:#fff;color:var(--brand-strong)}
+
+  .feat-list{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:4px}
+  .feat-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #f1f1ec}
+  .feat-row .fr-main{flex:1;min-width:0}
+  .feat-row .fr-t{font-size:13.5px;font-weight:600;color:var(--s900);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .feat-row .fr-d{font-size:11.5px;color:var(--s500);margin-top:3px;line-height:1.5}
+  .feat-row .dep{font-size:10px;font-weight:700;color:var(--info);background:var(--info-bg);padding:1px 6px;border-radius:5px}
+  .feat-row.locked{opacity:.5}
+  .switch.sm{width:38px;height:22px}.switch.sm::after{width:16px;height:16px}.switch.sm.on::after{left:19px}
+
+  .grow-box{border:1px dashed var(--brand);background:#fffdf6;border-radius:10px;padding:14px 16px;margin-top:18px}
+  .grow-box .gb-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--brand-strong);margin-bottom:4px}
+  .grow-box .gb-head svg{color:var(--brand-strong)}
+  .grow-box .gb-sub{font-size:12px;color:var(--s500);margin-bottom:10px;line-height:1.6}
+  .grow-list{display:flex;flex-wrap:wrap;gap:8px}
+  .grow-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 8px 7px 11px;font-size:12.5px}
+  .grow-item .gi-t{font-weight:600;color:var(--s900)}
+
+  .mode-pill{font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;letter-spacing:.03em}
+  .mp-simple{background:var(--base-muted);color:var(--s600)}
+  .mp-standard{background:var(--info-bg);color:var(--info)}
+  .mp-advanced{background:var(--purple-bg);color:var(--purple)}
+  .mp-custom{background:#fff7ed;color:#c2410c}
+
+  /* 機能OFF時に列を隠す */
+  #invCard.cfg-no-cost .col-cost,
+  #invCard.cfg-no-reorder .col-reorder,
+  #invCard.cfg-no-commission .col-commission,
+  #invCard.cfg-no-menu .col-menu,
+  #invCard.cfg-no-expiry .col-expiry,
+  #invCard.cfg-no-tracking .col-tracking{display:none}
+
   @media (max-width:880px){
     .sidebar{display:none}.hamburger{display:flex}.kpis{grid-template-columns:repeat(2,1fr)}
     .topbar{padding:0 14px}.user-meta{display:none}.radio-cards{grid-template-columns:1fr}
+    .feat-list{grid-template-columns:1fr}
   }
 </style>
 </head>
@@ -293,11 +336,12 @@
     </header>
 
     <div class="scroll">
-      <div class="card">
+      <div class="card" id="invCard">
         <div class="page-head">
           <div class="page-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
           <div><div class="page-title">在庫管理</div><div class="page-sub">物販・消耗品・発注・棚卸し・店舗間移動を店舗単位で管理します</div></div>
           <div class="head-right">
+            <button class="mode-chip" onclick="switchTab('settings')" title="運用モードを変更"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>運用モード：<b id="modeChipName">標準</b></button>
             <button class="btn btn-outline" onclick="openModal('scan')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>スキャン入力</button>
             <div class="shop-select">
               <label>対象店舗</label>
@@ -331,8 +375,8 @@
             <span><b>会計連動：</b>会計で物販が確定すると在庫が自動減算され、担当スタッフに物販歩合が計上されます。返品・会計取消時は在庫を戻します。</span>
           </div>
           <div class="kpis">
-            <div class="kpi"><div class="k-label">在庫総額（原価）</div><div class="k-val" id="kpi-retail-value">¥0</div><div class="k-sub" id="kpi-retail-count">0 商品</div></div>
-            <div class="kpi alert"><div class="k-label">要発注</div><div class="k-val" id="kpi-retail-reorder">0</div><div class="k-sub">発注点を下回る商品</div></div>
+            <div class="kpi" id="kpiRetailValueBox"><div class="k-label">在庫総額（原価）</div><div class="k-val" id="kpi-retail-value">¥0</div><div class="k-sub" id="kpi-retail-count">0 商品</div></div>
+            <div class="kpi alert" id="kpiRetailReorderBox"><div class="k-label">要発注</div><div class="k-val" id="kpi-retail-reorder">0</div><div class="k-sub">発注点を下回る商品</div></div>
             <div class="kpi bad"><div class="k-label">在庫切れ</div><div class="k-val" id="kpi-retail-out">0</div><div class="k-sub">在庫数 0 の商品</div></div>
             <div class="kpi"><div class="k-label">今月物販売上</div><div class="k-val" id="kpi-retail-sales">¥0</div><div class="k-sub" id="kpi-retail-sold">0 点販売（会計連動）</div></div>
           </div>
@@ -344,18 +388,19 @@
             <button class="btn btn-primary" onclick="openModal('product')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>商品を追加</button>
           </div>
           <div class="tbl-wrap"><div class="tbl-scroll"><table>
-            <thead><tr><th>商品名</th><th>カテゴリ</th><th>JAN/SKU</th><th class="num">販売価格</th><th class="num">原価</th><th class="num">在庫</th><th class="num">発注点</th><th class="num">今月販売</th><th>担当(歩合)</th><th>ステータス</th><th>操作</th></tr></thead>
+            <thead><tr><th>商品名</th><th>カテゴリ</th><th>JAN/SKU</th><th class="num">販売価格</th><th class="num col-cost">原価</th><th class="num">在庫</th><th class="num col-reorder">発注点</th><th class="num">今月販売</th><th class="col-commission">担当(歩合)</th><th>ステータス</th><th>操作</th></tr></thead>
             <tbody id="tbody-retail"></tbody>
           </table></div></div>
+          <div class="grow-box" id="growBox" style="display:none"></div>
         </section>
 
         <!-- PANEL consumable -->
         <section class="panel" id="panel-consumable">
           <div class="kpis">
             <div class="kpi"><div class="k-label">品目数</div><div class="k-val" id="kpi-cons-count">0</div><div class="k-sub">登録品目</div></div>
-            <div class="kpi alert"><div class="k-label">要発注</div><div class="k-val" id="kpi-cons-reorder">0</div><div class="k-sub">発注点を下回る品目</div></div>
-            <div class="kpi bad"><div class="k-label">期限間近(Lv3)</div><div class="k-val" id="kpi-cons-expiry">0</div><div class="k-sub">期限管理品目の警告</div></div>
-            <div class="kpi info"><div class="k-label">今月材料原価</div><div class="k-val" id="kpi-cons-cost">¥0</div><div class="k-sub">メニュー連動消費（推定）</div></div>
+            <div class="kpi alert" id="kpiConsReorderBox"><div class="k-label">要発注</div><div class="k-val" id="kpi-cons-reorder">0</div><div class="k-sub">発注点を下回る品目</div></div>
+            <div class="kpi bad" id="kpiConsExpiryBox"><div class="k-label">期限間近(Lv3)</div><div class="k-val" id="kpi-cons-expiry">0</div><div class="k-sub">期限管理品目の警告</div></div>
+            <div class="kpi info" id="kpiConsCostBox"><div class="k-label">今月材料原価</div><div class="k-val" id="kpi-cons-cost">¥0</div><div class="k-sub">メニュー連動消費（推定）</div></div>
           </div>
           <div class="tb-toolbar">
             <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="品名で検索"></div>
@@ -364,7 +409,7 @@
             <button class="btn btn-primary" onclick="openModal('consumable')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>品目を追加</button>
           </div>
           <div class="tbl-wrap"><div class="tbl-scroll"><table>
-            <thead><tr><th>品名</th><th>カテゴリ</th><th>単位</th><th class="num">在庫</th><th class="num">発注点</th><th>トラッキング</th><th>メニュー連動</th><th>最短期限</th><th>ステータス</th><th>操作</th></tr></thead>
+            <thead><tr><th>品名</th><th>カテゴリ</th><th>単位</th><th class="num">在庫</th><th class="num col-reorder">発注点</th><th class="col-tracking">トラッキング</th><th class="col-menu">メニュー連動</th><th class="col-expiry">最短期限</th><th>ステータス</th><th>操作</th></tr></thead>
             <tbody id="tbody-consumable"></tbody>
           </table></div></div>
         </section>
@@ -397,14 +442,14 @@
             <div class="kpi alert"><div class="k-label">要発注リスト</div><div class="k-val" id="kpi-order-need">0</div><div class="k-sub">発注点割れの全品目</div></div>
             <div class="kpi"><div class="k-label">発注中</div><div class="k-val" id="kpi-order-open">0</div><div class="k-sub">未入荷の発注</div></div>
             <div class="kpi"><div class="k-label">今月入荷予定額</div><div class="k-val" id="kpi-order-eta">¥0</div><div class="k-sub">入荷待ち金額</div></div>
-            <div class="kpi"><div class="k-label">定期発注</div><div class="k-val" id="kpi-order-auto">0</div><div class="k-sub">自動発注ON の仕入先</div></div>
+            <div class="kpi" id="kpiOrderAutoBox"><div class="k-label">定期発注</div><div class="k-val" id="kpi-order-auto">0</div><div class="k-sub">自動発注ON の仕入先</div></div>
           </div>
 
           <div class="suggest" id="suggestBox"></div>
 
           <div class="tb-toolbar">
             <div class="subhead" style="margin:0;flex:1">発注一覧</div>
-            <button class="btn btn-outline" onclick="openModal('autoorder')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>定期発注設定</button>
+            <button class="btn btn-outline" id="btnAutoOrder" onclick="openModal('autoorder')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>定期発注設定</button>
             <button class="btn btn-primary" onclick="openModal('order')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>発注を作成</button>
           </div>
           <div class="tbl-wrap"><div class="tbl-scroll"><table>
@@ -467,6 +512,38 @@
         <!-- PANEL settings -->
         <section class="panel" id="panel-settings">
           <div class="set-block">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+              <h3 style="margin:0">運用モード</h3>
+              <span class="mode-pill" id="modePill">標準</span>
+            </div>
+            <p class="desc">まず組織の「物販の見方」に合わせて選びます。あとから個別に増減できるので、迷ったら「シンプル」から始めて必要になった機能だけ足していけます。</p>
+            <div class="radio-cards mode-cards" id="modeCards">
+              <div class="rc" data-mode="simple" onclick="setMode('simple')">
+                <div class="rc-t"><span class="rc-radio"></span>シンプル（どんぶり）</div>
+                <div class="rc-d">商品名と在庫数だけ。最小入力でサッと使いたい組織向け。原価・発注点・消耗品などは非表示。</div>
+                <div class="tags"><span>物販在庫</span><span>在庫ログ</span></div>
+              </div>
+              <div class="rc" data-mode="standard" onclick="setMode('standard')">
+                <div class="rc-t"><span class="rc-radio"></span>標準</div>
+                <div class="rc-d">発注点・原価・消耗品・発注・棚卸しまで。どんぶりから一歩進めたい／徐々に細かくしたい組織の出発点。</div>
+                <div class="tags"><span>＋発注点</span><span>＋原価</span><span>＋消耗品</span><span>＋発注</span><span>＋棚卸し</span></div>
+              </div>
+              <div class="rc" data-mode="advanced" onclick="setMode('advanced')">
+                <div class="rc-t"><span class="rc-radio"></span>アドバンス（細かく）</div>
+                <div class="rc-d">ロット・期限(FEFO)、店舗間移動、メニュー連動消費、循環棚卸し、物販歩合まで全機能ON。</div>
+                <div class="tags"><span>全機能</span><span>ロット/FEFO</span><span>店舗間移動</span><span>給与連携</span></div>
+              </div>
+            </div>
+            <div class="field-hint" id="customNote" style="margin-top:10px;display:none;background:#fff7ed;border:1px solid #fed7aa;border-radius:7px;padding:9px 12px;color:#9a3412">下のスイッチを個別に変更したため、現在は<b>カスタム</b>運用です。プリセットを押すと一括で揃え直せます。</div>
+          </div>
+
+          <div class="set-block">
+            <h3>機能のオン / オフ</h3>
+            <p class="desc">使う機能だけ表示します。OFFにした機能はタブ・列・入力欄ごと画面から消え、現場が迷いません。「徐々に細かく」したいときは、必要になった行をONにするだけ（前提機能は自動でON）。</p>
+            <div class="feat-list" id="featList"></div>
+          </div>
+
+          <div class="set-block" id="setCost">
             <h3>原価の評価方法</h3>
             <p class="desc">在庫評価額と原価率の算定基準です。確定すると過去データの再計算が必要になるため、運用開始前に決めてください。</p>
             <div class="radio-cards" id="costMethod">
@@ -484,7 +561,7 @@
               <div class="chan"><span class="ch on">LINE</span><span class="ch on">メール</span></div>
               <div class="switch on" onclick="this.classList.toggle('on')"></div>
             </div>
-            <div class="alert-row">
+            <div class="alert-row" id="alertRowExpiry">
               <div class="ar-main"><div class="ar-t">期限切れ間近</div><div class="ar-d">使用期限の <input class="inline-num" value="14"> 日前に通知（Lv3品目）</div></div>
               <div class="chan"><span class="ch on">LINE</span><span class="ch">メール</span></div>
               <div class="switch on" onclick="this.classList.toggle('on')"></div>
@@ -496,7 +573,7 @@
             </div>
           </div>
 
-          <div class="set-block">
+          <div class="set-block" id="setSupplier">
             <div style="display:flex;align-items:center;margin-bottom:4px"><h3 style="margin:0;flex:1">仕入先マスタ</h3><button class="btn btn-outline" style="height:32px" onclick="toast('仕入先を追加（モック）')">仕入先を追加</button></div>
             <p class="desc">発注書の宛先、発注リードタイム、定期発注の設定を管理します。</p>
             <div class="tbl-wrap"><div class="tbl-scroll"><table style="min-width:520px">
@@ -518,7 +595,15 @@
       <details class="devnote">
         <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>実装メモ（エンジニア向け）</summary>
         <div class="body">
-          画面イメージ共有用のモックです。本体（Next.js App Router / next-intl / 既存トークン）に合わせて再実装してください。今回「全部入り」のため、引き算で要否を判断する前提です。
+          画面イメージ共有用のモックです。本体（Next.js App Router / next-intl / 既存トークン）に合わせて再実装してください。<b>「細かく見る組織」も「どんぶりの組織」も、これから細かくしていく組織も、同じ画面で成立させる</b>のが今回の主眼です。
+          <h4>運用モード／機能ON-OFF（最重要・この画面の肝）</h4>
+          <ul>
+            <li><b>capability flags</b> をブランド（または店舗）設定として持つ：<code>org_settings.inventory.features = { reorder, cost, commission, consumables, menu_consumption, lot_expiry, purchasing, auto_ordering, transfer, stocktake, cycle_count }</code>（すべて bool）。本モックでは <code>FEATURES</code> / <code>FEAT</code> として実装。</li>
+            <li><b>プリセット（運用モード）</b>は flags の束ねでしかない：<code>simple</code>(全OFF＝どんぶり) / <code>standard</code>(reorder,cost,consumables,purchasing,stocktake) / <code>advanced</code>(全ON)。個別変更すると <code>custom</code> 表示。「どんぶり→徐々に細かく」は flags を後から立てるだけで、データ移行不要。</li>
+            <li><b>依存関係(dep)</b>：<code>menu_consumption・lot_expiry → consumables</code>、<code>auto_ordering → purchasing</code>、<code>cycle_count → stocktake</code>。子ONで親を自動ON、親OFFで子を自動OFF。UIは前提を意識せず1スイッチで操作可能。</li>
+            <li><b>UIは flags に追従</b>：OFF機能はタブ・テーブル列・KPI・モーダルの選択肢・設定セクションごと非表示（<code>applyConfig()</code> 参照）。「どんぶり」では物販在庫＝商品名／在庫数／販売数だけになり入力負荷を最小化。権限とは独立した「機能の有無」レイヤとして扱う。</li>
+            <li><b>移行容易性</b>：物販メニュー紐付け・原価・ロット等は flag OFF でも裏で nullable に持てる設計にし、後からONにした時点で入力を促す（本モックの「もっと細かく管理できます」導線＝<code>growBox</code> がその誘導UI）。</li>
+          </ul>
           <h4>サイドバー配置・権限</h4>
           <ul><li>マスター管理内、<code>設備管理</code>と<code>スタッフ管理</code>の間に <code>/inventory</code>。i18n <code>Sidebar.items.inventory</code>。権限は <code>master</code> 相当（店舗ロール閲覧・編集可）。</li></ul>
           <h4>データ単位とマスタ分離</h4>
@@ -619,6 +704,39 @@ const STORE = {
 };
 let currentShop="machida";
 let logFilter="all";
+
+/* ===== capability config（運用モード / 機能ON-OFF） =====
+   組織ごとに「細かく / 徐々に細かく / どんぶり」を成立させる中核。
+   - mode プリセットが features 一式を一括設定（simple/standard/advanced）
+   - 個別スイッチで増減でき、依存(dep)のある機能は親が自動でON、親OFFで子もOFF
+   - 実装側は org_settings.inventory.features:{...:bool} として保存する想定 */
+const FEATURES=[
+  {key:"reorder",         name:"発注点・在庫アラート",   desc:"発注点を設定し、下回ったら一覧／通知で警告",         dep:null},
+  {key:"cost",            name:"原価・在庫金額",         desc:"原価を登録し在庫評価額・原価率を算出",             dep:null},
+  {key:"commission",      name:"物販歩合（給与連携）",   desc:"販売担当を記録し物販歩合を給与モジュールへ計上",   dep:null},
+  {key:"consumables",     name:"消耗品・備品の管理",     desc:"販売しない施術材料・衛生用品なども在庫管理",       dep:null},
+  {key:"menu_consumption",name:"メニュー連動の自動消費", desc:"会計確定で材料を自動減算し材料原価を分析へ",       dep:"consumables"},
+  {key:"lot_expiry",      name:"ロット・有効期限管理",   desc:"ロット別の期限管理・FEFO引当・廃棄記録",           dep:"consumables"},
+  {key:"purchasing",      name:"発注・入荷管理",         desc:"発注書・仕入先マスタ・入荷消込",                   dep:null},
+  {key:"auto_ordering",   name:"定期発注",               desc:"発注点割れを自動で発注書化し確認後に送信",         dep:"purchasing"},
+  {key:"transfer",        name:"店舗間移動",             desc:"本部一括発注・各店配分・店舗間の在庫融通",         dep:null},
+  {key:"stocktake",       name:"棚卸し",                 desc:"実地棚卸しと理論在庫との差異調整",                 dep:null},
+  {key:"cycle_count",     name:"循環棚卸し（ABC）",       desc:"回転の速い品目を高頻度で循環カウント",             dep:"stocktake"},
+];
+const ALLKEYS=FEATURES.map(f=>f.key);
+const PRESETS={
+  simple:[],
+  standard:["reorder","cost","consumables","purchasing","stocktake"],
+  advanced:ALLKEYS.slice(),
+};
+const PRESET_META={
+  simple:{name:"シンプル",cls:"mp-simple"},
+  standard:{name:"標準",cls:"mp-standard"},
+  advanced:{name:"アドバンス",cls:"mp-advanced"},
+  custom:{name:"カスタム",cls:"mp-custom"},
+};
+let FEAT={};ALLKEYS.forEach(k=>FEAT[k]=false);
+const featOn=k=>!!FEAT[k];
 const yen=n=>"¥"+n.toLocaleString("ja-JP");
 const now=()=>{const d=new Date();const p=x=>String(x).padStart(2,"0");return `2026/06/22 ${p(d.getHours())}:${p(d.getMinutes())}`;};
 
@@ -637,18 +755,19 @@ function render(){
   const outN=[...d.retail,...d.consumable].filter(x=>x.stock===0).length;
   let lotSoon=0,lotExp=0,lotCount=0;
   d.consumable.forEach(c=>{if(c.level===3&&c.lots){c.lots.forEach(l=>{lotCount++;if(l.st==="soon")lotSoon++;if(l.st==="expired")lotExp++;});}});
-  document.getElementById("alertStrip").innerHTML=
-    `<div class="alert-chip ac-warn" onclick="switchTab('order')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>要発注 <span class="n">${reorderN}</span></div>`+
-    `<div class="alert-chip ac-amber" onclick="switchTab('lot')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>期限間近 <span class="n">${lotSoon}</span></div>`+
-    `<div class="alert-chip ac-bad" onclick="switchTab('retail')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>在庫切れ <span class="n">${outN}</span></div>`+
-    `<div class="alert-chip ac-bad" onclick="switchTab('lot')" style="${lotExp?'':'opacity:.5'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>期限切れ要廃棄 <span class="n">${lotExp}</span></div>`;
+  let chips="";
+  if(featOn("reorder"))chips+=`<div class="alert-chip ac-warn" onclick="switchTab('${featOn('purchasing')?'order':'retail'}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>要発注 <span class="n">${reorderN}</span></div>`;
+  if(featOn("lot_expiry"))chips+=`<div class="alert-chip ac-amber" onclick="switchTab('lot')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>期限間近 <span class="n">${lotSoon}</span></div>`;
+  chips+=`<div class="alert-chip ac-bad" onclick="switchTab('retail')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>在庫切れ <span class="n">${outN}</span></div>`;
+  if(featOn("lot_expiry"))chips+=`<div class="alert-chip ac-bad" onclick="switchTab('lot')" style="${lotExp?'':'opacity:.5'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>期限切れ要廃棄 <span class="n">${lotExp}</span></div>`;
+  document.getElementById("alertStrip").innerHTML=chips;
 
   /* retail */
   document.getElementById("tbody-retail").innerHTML=d.retail.map((it,i)=>{const s=rstatus(it);return `<tr>
     <td><span class="prod-name">${it.name}</span></td><td><span class="muted">${it.cat}</span></td><td class="sku">${it.sku}</td>
-    <td class="num tabnum">${yen(it.price)}</td><td class="num tabnum">${yen(it.cost)}</td>
-    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted">${it.reorder}</td>
-    <td class="num"><span class="sold-link">${it.sold}</span></td><td><span class="staff-tag">${it.staff}</span></td>
+    <td class="num tabnum">${yen(it.price)}</td><td class="num tabnum col-cost">${yen(it.cost)}</td>
+    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted col-reorder">${it.reorder}</td>
+    <td class="num"><span class="sold-link">${it.sold}</span></td><td class="col-commission"><span class="staff-tag">${it.staff}</span></td>
     <td><span class="badge ${s.cls}">${s.txt}</span></td>
     <td><div class="row-actions"><button class="icon-btn" title="入荷" onclick="quickReceive('retail',${i})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button><button class="icon-btn" title="編集" onclick="toast('「${it.name}」の編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div></td></tr>`;}).join("");
   document.getElementById("kpi-retail-value").textContent=yen(d.retail.reduce((a,it)=>a+it.cost*it.stock,0));
@@ -665,8 +784,8 @@ function render(){
     const link=it.level>=2&&it.menu?`<span class="link-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/></svg>${it.menu}・${it.usage}</span>`:`<span class="muted">—</span>`;
     const me=minExpiry(it);const exp=me?`<span class="badge ${lotStatus(me.st).cls}" style="font-weight:600">${me.exp}</span>`:`<span class="muted">—</span>`;
     return `<tr><td><span class="prod-name">${it.name}</span></td><td><span class="muted">${it.cat}</span></td><td class="muted">${it.unit}</td>
-    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted">${it.reorder}</td>
-    <td>${lv}</td><td>${link}</td><td>${exp}</td><td><span class="badge ${s.cls}">${s.txt}</span></td>
+    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted col-reorder">${it.reorder}</td>
+    <td class="col-tracking">${lv}</td><td class="col-menu">${link}</td><td class="col-expiry">${exp}</td><td><span class="badge ${s.cls}">${s.txt}</span></td>
     <td><div class="row-actions"><button class="icon-btn" title="入荷" onclick="quickReceive('consumable',${i})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button><button class="icon-btn" title="編集" onclick="toast('「${it.name}」の編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div></td></tr>`;}).join("");
   document.getElementById("kpi-cons-count").textContent=d.consumable.length;
   document.getElementById("kpi-cons-reorder").textContent=d.consumable.filter(it=>it.stock>0&&it.stock<=it.reorder).length;
@@ -738,6 +857,19 @@ function render(){
 
   /* suppliers (settings) */
   document.getElementById("tbody-supplier").innerHTML=d.suppliers.map(s=>`<tr><td class="prod-name">${s.name}</td><td>${s.contact}</td><td class="num tabnum">${s.lead}</td><td>${s.auto?`<span class="badge b-ok">ON・${s.cycle}</span>`:`<span class="badge b-gray b-plain">OFF</span>`}</td><td><button class="icon-btn" title="編集" onclick="toast('${s.name} を編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></td></tr>`).join("");
+
+  /* grow-box: 「徐々に細かく」導線（次に足せる機能を提案） */
+  const grow=document.getElementById("growBox");
+  if(grow){
+    const next=["reorder","cost","consumables","purchasing","lot_expiry"].filter(k=>!featOn(k)).slice(0,3);
+    if(next.length){
+      grow.style.display="";
+      grow.innerHTML=`<div class="gb-head"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-6"/><path d="M6 20V10"/><path d="M18 20V4"/></svg>必要になったら、もっと細かく管理できます</div>`+
+        `<div class="gb-sub">いまは「${PRESET_META[currentMode()].name}」運用。あとからいつでもON／OFFできるので、まずは使う機能だけで大丈夫です。</div>`+
+        `<div class="grow-list">`+next.map(k=>{const f=FEATURES.find(x=>x.key===k);
+          return `<div class="grow-item"><span class="gi-t">${f.name}</span><button class="btn btn-gold" style="height:28px;padding:0 11px;font-size:12px" onclick="setFeature('${k}',true);toast('「${f.name}」をONにしました')">＋ 有効にする</button></div>`;}).join("")+`</div>`;
+    }else{grow.style.display="none";}
+  }
 }
 
 /* ===== interactions ===== */
@@ -745,6 +877,80 @@ function switchShop(v){currentShop=v;render();toast(STORE[v].name+" の在庫を
 function switchTab(t){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+t));}
 function setLogFilter(t){logFilter=t;render();}
 function pickCost(el){document.querySelectorAll("#costMethod .rc").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");toast("原価評価方法: "+el.dataset.v);}
+
+/* ===== capability config control ===== */
+function currentMode(){
+  for(const m of ["simple","standard","advanced"]){
+    if(ALLKEYS.every(k=>FEAT[k]===PRESETS[m].includes(k)))return m;
+  }
+  return "custom";
+}
+function setMode(m){
+  if(!PRESETS[m])return;
+  ALLKEYS.forEach(k=>FEAT[k]=PRESETS[m].includes(k));
+  applyConfig();
+  toast("運用モード："+PRESET_META[m].name+" を適用しました");
+}
+function setFeature(key,val){
+  FEAT[key]=val;
+  const f=FEATURES.find(x=>x.key===key);
+  if(val&&f&&f.dep)FEAT[f.dep]=true;                 // 子をONにすると前提機能も自動でON
+  if(!val)FEATURES.forEach(c=>{if(c.dep===key)FEAT[c.key]=false;}); // 親をOFFにすると子もOFF
+  applyConfig();
+}
+function toggleEl(id,show,disp){const el=document.getElementById(id);if(el)el.style.display=show?(disp||""):"none";}
+function renderFeatureList(){
+  document.getElementById("featList").innerHTML=FEATURES.map(f=>{
+    const depName=f.dep?(FEATURES.find(x=>x.key===f.dep)||{}).name:"";
+    return `<div class="feat-row" id="row-${f.key}">
+      <div class="fr-main"><div class="fr-t">${f.name}${f.dep?` <span class="dep">要：${depName}</span>`:""}</div>
+      <div class="fr-d">${f.desc}</div></div>
+      <div class="switch sm" id="sw-${f.key}" onclick="setFeature('${f.key}',!FEAT['${f.key}'])"></div>
+    </div>`;
+  }).join("");
+}
+function syncSettingsUI(){
+  const m=currentMode();
+  document.querySelectorAll("#modeCards .rc").forEach(c=>c.classList.toggle("sel",c.dataset.mode===m));
+  FEATURES.forEach(f=>{
+    const sw=document.getElementById("sw-"+f.key);if(sw)sw.classList.toggle("on",FEAT[f.key]);
+    const row=document.getElementById("row-"+f.key);
+    if(row){const parentOff=f.dep&&!FEAT[f.dep];row.classList.toggle("locked",!!parentOff&&!FEAT[f.key]);}
+  });
+  const pill=document.getElementById("modePill");
+  if(pill){pill.textContent=PRESET_META[m].name;pill.className="mode-pill "+PRESET_META[m].cls;}
+  toggleEl("customNote",m==="custom");
+}
+function applyConfig(){
+  const card=document.getElementById("invCard");
+  /* テーブル列の表示／非表示 */
+  card.classList.toggle("cfg-no-cost",!featOn("cost"));
+  card.classList.toggle("cfg-no-reorder",!featOn("reorder"));
+  card.classList.toggle("cfg-no-commission",!featOn("commission"));
+  card.classList.toggle("cfg-no-menu",!featOn("menu_consumption"));
+  card.classList.toggle("cfg-no-expiry",!featOn("lot_expiry"));
+  card.classList.toggle("cfg-no-tracking",!(featOn("menu_consumption")||featOn("lot_expiry")));
+  /* タブの表示／非表示 */
+  const TAB_FEAT={consumable:"consumables",lot:"lot_expiry",order:"purchasing",transfer:"transfer",stocktake:"stocktake"};
+  Object.entries(TAB_FEAT).forEach(([tab,feat])=>{const b=document.querySelector('.tab[data-tab="'+tab+'"]');if(b)b.style.display=featOn(feat)?"":"none";});
+  const active=document.querySelector(".tab.active");
+  if(active&&active.style.display==="none")switchTab("retail");
+  /* KPI・ボタン・設定セクション */
+  toggleEl("kpiRetailValueBox",featOn("cost"));
+  toggleEl("kpiRetailReorderBox",featOn("reorder"));
+  toggleEl("kpiConsReorderBox",featOn("reorder"));
+  toggleEl("kpiConsExpiryBox",featOn("lot_expiry"));
+  toggleEl("kpiConsCostBox",featOn("menu_consumption"));
+  toggleEl("kpiOrderAutoBox",featOn("auto_ordering"));
+  toggleEl("btnAutoOrder",featOn("auto_ordering"),"inline-flex");
+  toggleEl("setCost",featOn("cost"));
+  toggleEl("setSupplier",featOn("purchasing"));
+  toggleEl("alertRowExpiry",featOn("lot_expiry"),"flex");
+  /* モードチップ＋設定UIの同期 */
+  const mc=document.getElementById("modeChipName");if(mc)mc.textContent=PRESET_META[currentMode()].name;
+  syncSettingsUI();
+  render();
+}
 
 function demoSale(){const d=STORE[currentShop];const it=d.retail.find(x=>x.stock>0);if(!it){toast("販売可能な在庫がありません");return;}it.stock-=1;it.sold+=1;addMove("販売",it.name,-1,`担当: ${it.staff} / 会計`);render();toast(`会計確定：${it.name} を1点販売 → 在庫 ${it.stock}（担当 ${it.staff} に歩合計上）`);}
 function quickReceive(type,i){const it=STORE[currentShop][type][i];it.stock+=5;addMove("入荷",it.name,5,"手動入荷");render();toast(`${it.name} を +5 入荷登録`);}
@@ -843,7 +1049,7 @@ const MODALS={
   stocktake:{title:"棚卸しを開始", body:`
     <div class="field"><label>対象範囲<span class="req">*</span></label><select><option>全品目（物販＋消耗品）</option><option>物販のみ</option><option>消耗品のみ</option><option>カテゴリを指定</option></select></div>
     <div class="field"><label>粒度</label>
-      <div class="seg"><button class="on" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">全体</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">カテゴリ別</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">循環(ABC)</button></div>
+      <div class="seg"><button class="on" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">全体</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">カテゴリ別</button><button id="stkAbc" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">循環(ABC)</button></div>
       <div class="field-hint">循環棚卸しは、回転の速い品目を高頻度で数える方式です。</div>
     </div>
     <div class="field"><label>差異の許容範囲</label><div style="display:flex;align-items:center;gap:8px"><input class="inline-num" value="3"><span class="muted">% 以内は自動承認、超過分のみ確認</span></div></div>
@@ -856,6 +1062,12 @@ function openModal(key){const m=MODALS[key];document.getElementById("modal").inn
   <div class="modal-head"><h3>${m.title}</h3><button class="close-x" onclick="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
   <div class="modal-body">${m.body}</div>
   <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">キャンセル</button><button class="btn btn-primary" onclick="closeModal();toast('${m.save}')">保存する</button></div>`;
+  /* モーダル内も機能連動：OFFの選択肢は出さない */
+  if(key==="stocktake"&&!featOn("cycle_count"))toggleEl("stkAbc",false);
+  if(key==="consumable"){
+    if(!featOn("menu_consumption")){const o=document.querySelector('.lvopt[data-lv="2"]');if(o)o.style.display="none";}
+    if(!featOn("lot_expiry")){const o=document.querySelector('.lvopt[data-lv="3"]');if(o)o.style.display="none";}
+  }
   document.getElementById("overlay").classList.add("open");}
 function closeModal(){document.getElementById("overlay").classList.remove("open");}
 
@@ -863,7 +1075,10 @@ function toast(msg){const w=document.getElementById("toastWrap");const e=documen
 
 document.querySelector(".hamburger").addEventListener("click",()=>{const sb=document.querySelector(".sidebar");sb.style.display=(sb.style.display==="flex")?"none":"flex";if(sb.style.display==="flex"){sb.style.position="fixed";sb.style.zIndex="50";sb.style.left="0";sb.style.top="0";}});
 
-render();
+/* 初期化：機能リストを生成 → 既定プリセット(標準)を適用（applyConfig が render を呼ぶ） */
+renderFeatureList();
+ALLKEYS.forEach(k=>FEAT[k]=PRESETS.standard.includes(k));
+applyConfig();
 </script>
 </body>
 </html>
