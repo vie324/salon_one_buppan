@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SalonOne｜在庫管理（拡張モック）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --brand:#c6a664; --brand-strong:#b8924a; --brand-sub:#002c28; --brand-sub-hover:#001f1c;
+    --base-bg:#f4f4ef; --base-muted:#ececE6; --border:#e5e5e0; --card-shadow:0 2px 8px rgba(0,63,70,.06);
+    --sb-fg:rgba(255,255,255,.86);
+    --ok:#047857; --ok-bg:#ecfdf5; --warn:#b45309; --warn-bg:#fffbeb; --bad:#dc2626; --bad-bg:#fef2f2;
+    --info:#0e7490; --info-bg:#ecfeff; --purple:#6d28d9; --purple-bg:#f5f3ff;
+    --s900:#0f172a; --s700:#334155; --s600:#475569; --s500:#64748b; --s400:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--base-bg);color:var(--s900);-webkit-font-smoothing:antialiased}
+  .app{display:flex;height:100dvh}
+  .tabnum{font-variant-numeric:tabular-nums}
+
+  /* sidebar */
+  .sidebar{width:240px;flex-shrink:0;background:var(--brand-sub);border-right:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;height:100dvh}
+  .sb-head{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .logo{font-weight:700;font-size:26px;line-height:1;letter-spacing:.14em;color:var(--brand)}
+  .sb-collapse{background:none;border:none;color:var(--brand);cursor:pointer;padding:4px;border-radius:6px;display:flex}
+  .sb-collapse:hover{background:rgba(255,255,255,.08)}
+  .sb-nav{flex:1;overflow-y:auto;padding:12px}
+  .sb-nav::-webkit-scrollbar{width:6px}.sb-nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+  .sb-group{margin-bottom:20px}
+  .sb-group-label{display:flex;align-items:center;gap:8px;padding:0 4px;margin-bottom:8px}
+  .sb-group-label .dot{width:6px;height:6px;border-radius:50%;background:var(--brand);flex-shrink:0}
+  .sb-group-label .txt{font-size:14px;font-weight:800;letter-spacing:.08em;color:var(--brand);white-space:nowrap}
+  .sb-group-label .line{height:1px;flex:1;background:linear-gradient(to right,rgba(198,166,100,.4),transparent)}
+  .sb-item{display:flex;align-items:center;gap:12px;border-radius:6px;padding:8px 12px;font-size:16px;font-weight:500;color:var(--sb-fg);text-decoration:none;transition:background .12s,color .12s}
+  .sb-item svg{flex-shrink:0;color:var(--brand);width:17px;height:17px}
+  .sb-item:hover{background:rgba(255,255,255,.08)}
+  .sb-item.active{background:rgba(255,255,255,.12);color:#fff}
+  .sb-item .lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sb-item .pill{font-size:10px;font-weight:700;background:var(--brand);color:var(--brand-sub);padding:1px 6px;border-radius:999px;letter-spacing:.04em}
+
+  /* main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{position:sticky;top:0;z-index:30;height:56px;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid var(--border);padding:0 24px}
+  .hamburger{display:none;width:40px;height:40px;align-items:center;justify-content:center;border:none;background:none;color:var(--brand-sub);border-radius:8px;cursor:pointer}
+  .hamburger:hover{background:var(--base-muted)}
+  .topbar .spacer{flex:1}
+  .user-chip{display:flex;align-items:center;gap:12px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--brand-sub);color:#fff;display:flex;align-items:center;justify-content:center}
+  .user-meta{display:flex;flex-direction:column;line-height:1.25;color:var(--s600)}
+  .user-meta .role{font-size:12px;color:var(--s700)}.user-meta .name{font-size:12px}
+  .btn-logout{height:40px;padding:0 16px;border:1px solid var(--brand);background:#fff;color:var(--brand);border-radius:6px;font-size:14px;font-weight:600;cursor:pointer}
+  .btn-logout:hover{background:var(--base-bg)}
+
+  .scroll{flex:1;overflow-y:auto;background:var(--base-bg)}
+  .card{margin:16px;background:#fff;border-radius:8px;box-shadow:var(--card-shadow);overflow:hidden}
+
+  .page-head{display:flex;align-items:flex-start;gap:14px;padding:18px 20px 6px}
+  .page-ico{width:36px;height:36px;border-radius:8px;background:var(--base-muted);display:flex;align-items:center;justify-content:center;color:var(--brand-sub);flex-shrink:0}
+  .page-title{font-size:19px;font-weight:700;color:var(--s900);margin:2px 0 2px}
+  .page-sub{font-size:12.5px;color:var(--s500)}
+  .head-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .shop-select{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 10px}
+  .shop-select label{font-size:11px;color:var(--s500);font-weight:700;letter-spacing:.04em}
+  .shop-select select{border:none;background:none;font-size:14px;font-weight:600;color:var(--s900);font-family:inherit;cursor:pointer;outline:none}
+
+  /* alert strip */
+  .alert-strip{display:flex;gap:8px;flex-wrap:wrap;padding:8px 20px 4px}
+  .alert-chip{display:flex;align-items:center;gap:7px;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid transparent}
+  .alert-chip .n{font-weight:800;font-variant-numeric:tabular-nums}
+  .ac-warn{background:var(--warn-bg);color:var(--warn);border-color:#fde68a}
+  .ac-bad{background:var(--bad-bg);color:var(--bad);border-color:#fecaca}
+  .ac-amber{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+  .alert-chip:hover{filter:brightness(.97)}
+
+  .linkbar{margin:8px 20px 4px;display:flex;align-items:center;gap:10px;background:var(--info-bg);border:1px solid #cffafe;border-radius:8px;padding:10px 14px;font-size:13px;color:#155e75}
+  .linkbar svg{flex-shrink:0;color:var(--info)}.linkbar b{color:#0e7490}
+
+  /* tabs */
+  .tabs{display:flex;gap:2px;padding:8px 20px 0;border-bottom:1px solid var(--border);overflow-x:auto}
+  .tab{appearance:none;border:none;background:none;font-family:inherit;cursor:pointer;padding:10px 14px;font-size:13.5px;font-weight:600;color:var(--s500);border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;gap:7px}
+  .tab .cnt{font-size:11px;background:var(--base-muted);color:var(--s600);border-radius:999px;padding:1px 7px;font-weight:700}
+  .tab:hover{color:var(--s700)}
+  .tab.active{color:var(--brand-sub);border-bottom-color:var(--brand)}
+  .tab.active .cnt{background:var(--brand);color:var(--brand-sub)}
+  .panel{display:none;padding:18px 20px 28px}
+  .panel.active{display:block}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+  .kpi{border:1px solid var(--border);border-radius:10px;padding:14px 16px;background:#fff}
+  .kpi .k-label{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--s500);text-transform:uppercase}
+  .kpi .k-val{font-size:24px;font-weight:800;color:var(--s900);margin-top:6px;line-height:1.1}
+  .kpi .k-sub{font-size:11.5px;color:var(--s500);margin-top:4px}
+  .kpi.alert .k-val{color:var(--warn)} .kpi.bad .k-val{color:var(--bad)} .kpi.info .k-val{color:var(--info)}
+
+  .tb-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .search{display:flex;align-items:center;gap:8px;border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:#fff;flex:1;min-width:170px;max-width:300px}
+  .search input{border:none;outline:none;font-family:inherit;font-size:13.5px;width:100%;background:none}
+  .search svg{color:var(--s400);flex-shrink:0}
+  .spacer{flex:1}
+  .btn{height:36px;padding:0 14px;border-radius:6px;font-size:13.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;border:1px solid transparent}
+  .btn-primary{background:var(--brand-sub);color:#fff}.btn-primary:hover{background:var(--brand-sub-hover)}
+  .btn-outline{background:#fff;border-color:var(--border);color:var(--s700)}.btn-outline:hover{background:var(--base-bg)}
+  .btn-gold{background:var(--brand);color:var(--brand-sub)}.btn-gold:hover{background:var(--brand-strong);color:#fff}
+  .btn svg{flex-shrink:0}
+
+  .tbl-wrap{border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .tbl-scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:720px}
+  thead th{background:var(--base-bg);text-align:left;font-size:11.5px;font-weight:700;color:var(--s600);letter-spacing:.03em;padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+  thead th.num,tbody td.num{text-align:right}
+  tbody td{padding:11px 14px;border-bottom:1px solid #f1f1ec;color:var(--s700);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:#fafaf7}
+  .prod-name{font-weight:600;color:var(--s900)}
+  .muted{color:var(--s500);font-size:12px}
+  .sku{font-size:12px;color:var(--s500);font-variant-numeric:tabular-nums}
+
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .b-ok{color:var(--ok);background:var(--ok-bg)}.b-warn{color:var(--warn);background:var(--warn-bg)}
+  .b-bad{color:var(--bad);background:var(--bad-bg)}.b-info{color:var(--info);background:var(--info-bg)}
+  .b-gray{color:var(--s600);background:var(--base-muted)}.b-purple{color:var(--purple);background:var(--purple-bg)}
+  .b-amber{color:#c2410c;background:#fff7ed}
+  .b-plain::before{display:none}
+
+  .stock-cell{font-weight:700;font-variant-numeric:tabular-nums;color:var(--s900)}
+  .stock-cell.low{color:var(--warn)}.stock-cell.zero{color:var(--bad)}
+  .sold-link{font-variant-numeric:tabular-nums;color:var(--info);font-weight:600}
+  .row-actions{display:flex;gap:6px}
+  .icon-btn{width:30px;height:30px;border:1px solid var(--border);background:#fff;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:var(--s600);cursor:pointer}
+  .icon-btn:hover{background:var(--base-bg);color:var(--brand-sub)}
+  .icon-btn.danger:hover{color:var(--bad);border-color:#fecaca;background:var(--bad-bg)}
+  .link-tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--s600);background:var(--base-bg);border:1px solid var(--border);border-radius:6px;padding:2px 8px}
+  .link-tag.empty{color:var(--s400);border-style:dashed}
+  .lv-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .lv1{background:var(--base-muted);color:var(--s600)}
+  .lv2{background:var(--info-bg);color:var(--info)}
+  .lv3{background:#fff7ed;color:#c2410c}
+  .staff-tag{font-size:12px;color:var(--s700)}
+  .plus{color:var(--ok);font-weight:700;font-variant-numeric:tabular-nums}
+  .minus{color:var(--bad);font-weight:700;font-variant-numeric:tabular-nums}
+
+  /* auto-reorder suggestion box */
+  .suggest{border:1px solid #fde68a;background:var(--warn-bg);border-radius:10px;padding:12px 14px;margin-bottom:16px}
+  .suggest .sg-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--warn);margin-bottom:8px}
+  .sg-list{display:flex;flex-direction:column;gap:6px}
+  .sg-row{display:flex;align-items:center;gap:10px;font-size:13px;background:#fff;border:1px solid #fde68a;border-radius:7px;padding:7px 10px}
+  .sg-row .nm{font-weight:600;color:var(--s900);flex:1}
+  .sg-row .qty{color:var(--s600);font-size:12px}
+
+  /* section subhead inside panels */
+  .subhead{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--s600);margin:6px 2px 10px;text-transform:uppercase}
+
+  /* settings */
+  .set-block{border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .set-block h3{font-size:14px;font-weight:700;color:var(--s900);margin:0 0 4px}
+  .set-block p.desc{font-size:12.5px;color:var(--s500);margin:0 0 14px}
+  .radio-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .rc{border:1px solid var(--border);border-radius:9px;padding:12px;cursor:pointer;transition:border-color .12s,background .12s}
+  .rc.sel{border-color:var(--brand);background:#fffdf6}
+  .rc .rc-t{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;color:var(--s900)}
+  .rc .rc-radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--s400);flex-shrink:0;position:relative}
+  .rc.sel .rc-radio{border-color:var(--brand)}
+  .rc.sel .rc-radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand)}
+  .rc .rc-d{font-size:11.5px;color:var(--s500);margin-top:6px;line-height:1.5}
+  .alert-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #f1f1ec}
+  .alert-row:last-child{border-bottom:none}
+  .alert-row .ar-main{flex:1}
+  .alert-row .ar-t{font-size:13.5px;font-weight:600;color:var(--s900)}
+  .alert-row .ar-d{font-size:11.5px;color:var(--s500);margin-top:2px}
+  .chan{display:flex;gap:6px}
+  .chan .ch{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--base-muted);color:var(--s500)}
+  .chan .ch.on{background:var(--info-bg);color:var(--info)}
+  .switch{width:42px;height:24px;border-radius:999px;background:#cfcfc8;position:relative;cursor:pointer;flex-shrink:0;transition:background .15s}
+  .switch.on{background:var(--brand-sub)}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+  .switch.on::after{left:21px}
+  .inline-num{width:64px;border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-family:inherit;font-size:13px;text-align:right}
+
+  /* devnote */
+  .devnote{margin:0 16px 18px;border:1px dashed #c9c9c0;border-radius:10px;background:#fbfbf8}
+  .devnote summary{cursor:pointer;padding:14px 18px;font-weight:700;color:var(--s700);font-size:14px;display:flex;align-items:center;gap:8px;list-style:none}
+  .devnote summary::-webkit-details-marker{display:none}
+  .devnote summary .chev{transition:transform .15s;color:var(--s400)}
+  .devnote[open] summary .chev{transform:rotate(90deg)}
+  .devnote .body{padding:0 20px 18px;font-size:13px;color:var(--s600);line-height:1.7}
+  .devnote h4{font-size:12.5px;color:var(--brand-sub);margin:14px 0 4px}
+  .devnote ul{margin:4px 0 0;padding-left:18px}
+  .devnote code{background:#eef0ec;padding:1px 5px;border-radius:4px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;color:#334155}
+
+  /* modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:none;align-items:flex-start;justify-content:flex-end}
+  .modal-overlay.open{display:flex}
+  .modal{width:460px;max-width:94vw;height:100dvh;background:#fff;box-shadow:-8px 0 24px rgba(0,0,0,.12);display:flex;flex-direction:column;animation:slideIn .18s ease}
+  @keyframes slideIn{from{transform:translateX(24px);opacity:.6}to{transform:translateX(0);opacity:1}}
+  .modal-head{height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--border)}
+  .modal-head h3{font-size:16px;font-weight:700;margin:0}
+  .modal-body{flex:1;overflow-y:auto;padding:18px 20px}
+  .modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--s700);margin-bottom:5px}
+  .field label .req{color:var(--bad);margin-left:3px}
+  .field input,.field select,.field textarea{width:100%;border:1px solid var(--border);border-radius:7px;padding:9px 11px;font-family:inherit;font-size:13.5px;outline:none}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
+  .field-row{display:flex;gap:10px}.field-row .field{flex:1}
+  .field-hint{font-size:11.5px;color:var(--s500);margin-top:4px}
+  .close-x{border:none;background:none;cursor:pointer;color:var(--s500);padding:6px;border-radius:6px;display:flex}
+  .close-x:hover{background:var(--base-bg)}
+  .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px}
+  .seg button{flex:1;border:none;background:#fff;font-family:inherit;font-size:13px;font-weight:600;color:var(--s600);padding:9px 0;cursor:pointer}
+  .seg button.on{background:var(--brand-sub);color:#fff}
+  .lvopt{border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;display:flex;gap:10px;align-items:flex-start}
+  .lvopt.sel{border-color:var(--brand);background:#fffdf6}
+  .lvopt .rdot{width:15px;height:15px;border-radius:50%;border:2px solid var(--s400);flex-shrink:0;margin-top:2px;position:relative}
+  .lvopt.sel .rdot{border-color:var(--brand)}
+  .lvopt.sel .rdot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--brand)}
+  .lvopt .lt{font-size:13.5px;font-weight:700;color:var(--s900)}
+  .lvopt .ld{font-size:11.5px;color:var(--s500);margin-top:3px;line-height:1.5}
+  .scan-cam{border:2px dashed var(--border);border-radius:10px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--s400);background:var(--base-bg);margin-bottom:14px}
+  .scan-cam svg{color:var(--s400)}
+  .scan-list{border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:6px}
+  .scan-list .sl-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #f1f1ec;font-size:13px}
+  .scan-list .sl-row:last-child{border-bottom:none}
+  .scan-list .sl-row .nm{flex:1;font-weight:600;color:var(--s900)}
+
+  .toast-wrap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:var(--brand-sub);color:#fff;padding:11px 18px;border-radius:8px;font-size:13.5px;font-weight:500;box-shadow:0 6px 20px rgba(0,0,0,.18);display:flex;align-items:center;gap:8px;animation:toastIn .2s ease}
+  @keyframes toastIn{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .toast svg{color:var(--brand)}
+
+  @media (max-width:880px){
+    .sidebar{display:none}.hamburger{display:flex}.kpis{grid-template-columns:repeat(2,1fr)}
+    .topbar{padding:0 14px}.user-meta{display:none}.radio-cards{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sb-head">
+      <span class="logo">SalonOne</span>
+      <button class="sb-collapse" aria-label="メニューを閉じる"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+    </div>
+    <nav class="sb-nav">
+      <div class="sb-group">
+        <div class="sb-group-label"><span class="dot"></span><span class="txt">予約管理</span><span class="line"></span></div>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg><span class="lbl">予約表</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1Z"/><path d="M20 16a8 8 0 1 0-16 0"/><path d="M12 4v4"/><path d="M10 4h4"/></svg><span class="lbl">受付</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg><span class="lbl">強制リンク管理</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label"><span class="dot"></span><span class="txt">顧客管理</span><span class="line"></span></div>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lbl">顧客管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span class="lbl">LINEチャット</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 19.5V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/></svg><span class="lbl">契約・同意書</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span class="lbl">再来店促進</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label"><span class="dot"></span><span class="txt">マスター管理</span><span class="line"></span></div>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg><span class="lbl">ブランド管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span class="lbl">店舗管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg><span class="lbl">メニュー管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a6 6 0 0 1-7.4 7.4l-7.9 7.9a2.1 2.1 0 0 1-3-3l7.9-7.9a6 6 0 0 1 7.4-7.4z"/></svg><span class="lbl">設備管理</span></a>
+        <a class="sb-item active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span class="lbl">在庫管理</span><span class="pill">NEW</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="lbl">スタッフ管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg><span class="lbl">パターン管理</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg><span class="lbl">問診票</span></a>
+      </div>
+      <div class="sb-group">
+        <div class="sb-group-label"><span class="dot"></span><span class="txt">分析</span><span class="line"></span></div>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/></svg><span class="lbl">売上</span></a>
+        <a class="sb-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14"/><path d="M8 6v8"/></svg><span class="lbl">マーケティング</span></a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" aria-label="メニューを開く"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg></button>
+      <div class="spacer"></div>
+      <div class="user-chip">
+        <div class="avatar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.6 5-6 8-6s6.4 2.4 8 6"/></svg></div>
+        <div class="user-meta"><span class="role">店舗管理者</span><span class="name">NAORU整体 / 管理者 様</span></div>
+        <button class="btn-logout">ログアウト</button>
+      </div>
+    </header>
+
+    <div class="scroll">
+      <div class="card">
+        <div class="page-head">
+          <div class="page-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+          <div><div class="page-title">在庫管理</div><div class="page-sub">物販・消耗品・発注・棚卸し・店舗間移動を店舗単位で管理します</div></div>
+          <div class="head-right">
+            <button class="btn btn-outline" onclick="openModal('scan')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>スキャン入力</button>
+            <div class="shop-select">
+              <label>対象店舗</label>
+              <select id="shopSelect" onchange="switchShop(this.value)">
+                <option value="machida">NAORU整体 町田店</option>
+                <option value="umeda">NAORU整体 梅田店</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- alert strip -->
+        <div class="alert-strip" id="alertStrip"></div>
+
+        <!-- tabs -->
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-tab="retail" onclick="switchTab('retail')">物販在庫 <span class="cnt" id="cnt-retail">0</span></button>
+          <button class="tab" data-tab="consumable" onclick="switchTab('consumable')">消耗品・備品 <span class="cnt" id="cnt-consumable">0</span></button>
+          <button class="tab" data-tab="lot" onclick="switchTab('lot')">ロット・期限 <span class="cnt" id="cnt-lot">0</span></button>
+          <button class="tab" data-tab="order" onclick="switchTab('order')">発注・入荷 <span class="cnt" id="cnt-order">0</span></button>
+          <button class="tab" data-tab="transfer" onclick="switchTab('transfer')">店舗間移動 <span class="cnt" id="cnt-transfer">0</span></button>
+          <button class="tab" data-tab="stocktake" onclick="switchTab('stocktake')">棚卸し <span class="cnt" id="cnt-stocktake">0</span></button>
+          <button class="tab" data-tab="log" onclick="switchTab('log')">在庫ログ <span class="cnt" id="cnt-log">0</span></button>
+          <button class="tab" data-tab="settings" onclick="switchTab('settings')">設定</button>
+        </div>
+
+        <!-- PANEL retail -->
+        <section class="panel active" id="panel-retail">
+          <div class="linkbar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/></svg>
+            <span><b>会計連動：</b>会計で物販が確定すると在庫が自動減算され、担当スタッフに物販歩合が計上されます。返品・会計取消時は在庫を戻します。</span>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">在庫総額（原価）</div><div class="k-val" id="kpi-retail-value">¥0</div><div class="k-sub" id="kpi-retail-count">0 商品</div></div>
+            <div class="kpi alert"><div class="k-label">要発注</div><div class="k-val" id="kpi-retail-reorder">0</div><div class="k-sub">発注点を下回る商品</div></div>
+            <div class="kpi bad"><div class="k-label">在庫切れ</div><div class="k-val" id="kpi-retail-out">0</div><div class="k-sub">在庫数 0 の商品</div></div>
+            <div class="kpi"><div class="k-label">今月物販売上</div><div class="k-val" id="kpi-retail-sales">¥0</div><div class="k-sub" id="kpi-retail-sold">0 点販売（会計連動）</div></div>
+          </div>
+          <div class="tb-toolbar">
+            <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="商品名・JANで検索"></div>
+            <div class="spacer"></div>
+            <button class="btn btn-outline" onclick="demoSale()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg>会計連動デモ（1点販売）</button>
+            <button class="btn btn-gold" onclick="openModal('receive')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>入荷登録</button>
+            <button class="btn btn-primary" onclick="openModal('product')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>商品を追加</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>商品名</th><th>カテゴリ</th><th>JAN/SKU</th><th class="num">販売価格</th><th class="num">原価</th><th class="num">在庫</th><th class="num">発注点</th><th class="num">今月販売</th><th>担当(歩合)</th><th>ステータス</th><th>操作</th></tr></thead>
+            <tbody id="tbody-retail"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL consumable -->
+        <section class="panel" id="panel-consumable">
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">品目数</div><div class="k-val" id="kpi-cons-count">0</div><div class="k-sub">登録品目</div></div>
+            <div class="kpi alert"><div class="k-label">要発注</div><div class="k-val" id="kpi-cons-reorder">0</div><div class="k-sub">発注点を下回る品目</div></div>
+            <div class="kpi bad"><div class="k-label">期限間近(Lv3)</div><div class="k-val" id="kpi-cons-expiry">0</div><div class="k-sub">期限管理品目の警告</div></div>
+            <div class="kpi info"><div class="k-label">今月材料原価</div><div class="k-val" id="kpi-cons-cost">¥0</div><div class="k-sub">メニュー連動消費（推定）</div></div>
+          </div>
+          <div class="tb-toolbar">
+            <div class="search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input placeholder="品名で検索"></div>
+            <div class="spacer"></div>
+            <button class="btn btn-gold" onclick="openModal('receive')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>入荷登録</button>
+            <button class="btn btn-primary" onclick="openModal('consumable')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>品目を追加</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>品名</th><th>カテゴリ</th><th>単位</th><th class="num">在庫</th><th class="num">発注点</th><th>トラッキング</th><th>メニュー連動</th><th>最短期限</th><th>ステータス</th><th>操作</th></tr></thead>
+            <tbody id="tbody-consumable"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL lot -->
+        <section class="panel" id="panel-lot">
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">管理ロット数</div><div class="k-val" id="kpi-lot-count">0</div><div class="k-sub">Lv3品目のロット</div></div>
+            <div class="kpi alert"><div class="k-label">期限間近</div><div class="k-val" id="kpi-lot-soon">0</div><div class="k-sub">設定日数以内に期限</div></div>
+            <div class="kpi bad"><div class="k-label">期限切れ</div><div class="k-val" id="kpi-lot-expired">0</div><div class="k-sub">要廃棄</div></div>
+            <div class="kpi"><div class="k-label">今月廃棄</div><div class="k-val" id="kpi-lot-disposed">0</div><div class="k-sub">廃棄記録（点）</div></div>
+          </div>
+          <div class="linkbar" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+            <span><b>FEFO（期限の近い順に消費）：</b>消費・販売時は最も期限の近いロットから自動的に引き当てます。期限切れは廃棄登録で在庫から除外し、ログに記録します。</span>
+          </div>
+          <div class="tb-toolbar">
+            <div class="spacer"></div>
+            <button class="btn btn-outline" onclick="openModal('dispose')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>廃棄登録</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>品名</th><th>ロット番号</th><th>入荷日</th><th>使用期限</th><th>開封後期限</th><th class="num">残数</th><th>状態</th><th>操作</th></tr></thead>
+            <tbody id="tbody-lot"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL order -->
+        <section class="panel" id="panel-order">
+          <div class="kpis">
+            <div class="kpi alert"><div class="k-label">要発注リスト</div><div class="k-val" id="kpi-order-need">0</div><div class="k-sub">発注点割れの全品目</div></div>
+            <div class="kpi"><div class="k-label">発注中</div><div class="k-val" id="kpi-order-open">0</div><div class="k-sub">未入荷の発注</div></div>
+            <div class="kpi"><div class="k-label">今月入荷予定額</div><div class="k-val" id="kpi-order-eta">¥0</div><div class="k-sub">入荷待ち金額</div></div>
+            <div class="kpi"><div class="k-label">定期発注</div><div class="k-val" id="kpi-order-auto">0</div><div class="k-sub">自動発注ON の仕入先</div></div>
+          </div>
+
+          <div class="suggest" id="suggestBox"></div>
+
+          <div class="tb-toolbar">
+            <div class="subhead" style="margin:0;flex:1">発注一覧</div>
+            <button class="btn btn-outline" onclick="openModal('autoorder')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>定期発注設定</button>
+            <button class="btn btn-primary" onclick="openModal('order')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>発注を作成</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>発注番号</th><th>仕入先</th><th>発注日</th><th>入荷予定</th><th class="num">点数</th><th class="num">金額</th><th>ステータス</th><th>操作</th></tr></thead>
+            <tbody id="tbody-order"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL transfer -->
+        <section class="panel" id="panel-transfer">
+          <div class="linkbar" style="background:var(--purple-bg);border-color:#ddd6fe;color:#5b21b6">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+            <span><b>商品マスタは本部共通／在庫は店舗別。</b>本部一括発注→各店へ配分、店舗間の在庫融通ができます。集中管理か店舗任せかはブランド設定で切替。</span>
+          </div>
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">移動中</div><div class="k-val" id="kpi-tr-open">0</div><div class="k-sub">受領待ちの移動</div></div>
+            <div class="kpi"><div class="k-label">今月移動点数</div><div class="k-val" id="kpi-tr-items">0</div><div class="k-sub">入出庫の合計</div></div>
+            <div class="kpi alert"><div class="k-label">受領待ち（入荷側）</div><div class="k-val" id="kpi-tr-receive">0</div><div class="k-sub">当店宛の未受領</div></div>
+            <div class="kpi"><div class="k-label">本部在庫連携</div><div class="k-val" style="font-size:18px">有効</div><div class="k-sub">本部一括発注ON</div></div>
+          </div>
+          <div class="tb-toolbar">
+            <div class="spacer"></div>
+            <button class="btn btn-outline" onclick="toast('本部一括発注→各店配分（モック）')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>本部一括発注</button>
+            <button class="btn btn-primary" onclick="openModal('transfer')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>移動を作成</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>移動番号</th><th>移動元</th><th>移動先</th><th>日付</th><th class="num">点数</th><th>ステータス</th><th>操作</th></tr></thead>
+            <tbody id="tbody-transfer"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL stocktake -->
+        <section class="panel" id="panel-stocktake">
+          <div class="kpis">
+            <div class="kpi"><div class="k-label">直近の棚卸し</div><div class="k-val" id="kpi-stk-last" style="font-size:18px">—</div><div class="k-sub">実施日</div></div>
+            <div class="kpi alert"><div class="k-label">下書き</div><div class="k-val" id="kpi-stk-draft">0</div><div class="k-sub">未確定の棚卸し</div></div>
+            <div class="kpi"><div class="k-label">前回差異</div><div class="k-val" id="kpi-stk-diff" style="font-size:20px">—</div><div class="k-sub">理論在庫との差</div></div>
+            <div class="kpi"><div class="k-label">対象品目</div><div class="k-val" id="kpi-stk-items">0</div><div class="k-sub">物販＋消耗品</div></div>
+          </div>
+          <div class="tb-toolbar">
+            <div class="spacer"></div>
+            <button class="btn btn-outline" onclick="openModal('scan')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>スキャンで棚卸し</button>
+            <button class="btn btn-primary" onclick="openModal('stocktake')"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="m9 11 3 3L22 4"/></svg>棚卸しを開始</button>
+          </div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>棚卸し番号</th><th>実施日</th><th>範囲</th><th>粒度</th><th class="num">対象品目</th><th class="num">差異点数</th><th>状態</th><th>操作</th></tr></thead>
+            <tbody id="tbody-stocktake"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL log -->
+        <section class="panel" id="panel-log">
+          <div class="tb-toolbar" id="logFilters"></div>
+          <div class="tbl-wrap"><div class="tbl-scroll"><table>
+            <thead><tr><th>日時</th><th>区分</th><th>品目</th><th class="num">増減</th><th>参照</th><th>店舗</th></tr></thead>
+            <tbody id="tbody-log"></tbody>
+          </table></div></div>
+        </section>
+
+        <!-- PANEL settings -->
+        <section class="panel" id="panel-settings">
+          <div class="set-block">
+            <h3>原価の評価方法</h3>
+            <p class="desc">在庫評価額と原価率の算定基準です。確定すると過去データの再計算が必要になるため、運用開始前に決めてください。</p>
+            <div class="radio-cards" id="costMethod">
+              <div class="rc sel" data-v="移動平均" onclick="pickCost(this)"><div class="rc-t"><span class="rc-radio"></span>移動平均</div><div class="rc-d">入荷のたびに平均原価を更新。価格変動をならして評価。推奨。</div></div>
+              <div class="rc" data-v="最終仕入原価" onclick="pickCost(this)"><div class="rc-t"><span class="rc-radio"></span>最終仕入原価</div><div class="rc-d">直近の仕入単価で評価。シンプルだが価格変動の影響を受けやすい。</div></div>
+              <div class="rc" data-v="先入先出(FIFO)" onclick="pickCost(this)"><div class="rc-t"><span class="rc-radio"></span>先入先出(FIFO)</div><div class="rc-d">古いロットの原価から順に消費。ロット管理と相性が良い。</div></div>
+            </div>
+          </div>
+
+          <div class="set-block">
+            <h3>アラート通知</h3>
+            <p class="desc">条件に該当したら、既存のLINE／メール基盤で担当者へ通知します。</p>
+            <div class="alert-row">
+              <div class="ar-main"><div class="ar-t">発注点割れ</div><div class="ar-d">在庫が発注点を下回ったら通知</div></div>
+              <div class="chan"><span class="ch on">LINE</span><span class="ch on">メール</span></div>
+              <div class="switch on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="alert-row">
+              <div class="ar-main"><div class="ar-t">期限切れ間近</div><div class="ar-d">使用期限の <input class="inline-num" value="14"> 日前に通知（Lv3品目）</div></div>
+              <div class="chan"><span class="ch on">LINE</span><span class="ch">メール</span></div>
+              <div class="switch on" onclick="this.classList.toggle('on')"></div>
+            </div>
+            <div class="alert-row">
+              <div class="ar-main"><div class="ar-t">在庫切れ</div><div class="ar-d">在庫が 0 になったら通知</div></div>
+              <div class="chan"><span class="ch">LINE</span><span class="ch on">メール</span></div>
+              <div class="switch on" onclick="this.classList.toggle('on')"></div>
+            </div>
+          </div>
+
+          <div class="set-block">
+            <div style="display:flex;align-items:center;margin-bottom:4px"><h3 style="margin:0;flex:1">仕入先マスタ</h3><button class="btn btn-outline" style="height:32px" onclick="toast('仕入先を追加（モック）')">仕入先を追加</button></div>
+            <p class="desc">発注書の宛先、発注リードタイム、定期発注の設定を管理します。</p>
+            <div class="tbl-wrap"><div class="tbl-scroll"><table style="min-width:520px">
+              <thead><tr><th>仕入先名</th><th>担当</th><th class="num">リードタイム</th><th>定期発注</th><th>操作</th></tr></thead>
+              <tbody id="tbody-supplier"></tbody>
+            </table></div></div>
+          </div>
+
+          <div class="set-block">
+            <h3>カテゴリ・単位マスタ</h3>
+            <p class="desc">業種に合わせてカテゴリ（例：施術材料／衛生用品／機器消耗）や単位（本／箱／巻／ml／g）を自由に追加できます。</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <span class="link-tag">施術材料</span><span class="link-tag">衛生用品</span><span class="link-tag">機器消耗</span><span class="link-tag">サポート用品</span><span class="link-tag">健康食品</span><span class="link-tag">美容</span><span class="link-tag empty">+ 追加</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <details class="devnote">
+        <summary><svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>実装メモ（エンジニア向け）</summary>
+        <div class="body">
+          画面イメージ共有用のモックです。本体（Next.js App Router / next-intl / 既存トークン）に合わせて再実装してください。今回「全部入り」のため、引き算で要否を判断する前提です。
+          <h4>サイドバー配置・権限</h4>
+          <ul><li>マスター管理内、<code>設備管理</code>と<code>スタッフ管理</code>の間に <code>/inventory</code>。i18n <code>Sidebar.items.inventory</code>。権限は <code>master</code> 相当（店舗ロール閲覧・編集可）。</li></ul>
+          <h4>データ単位とマスタ分離</h4>
+          <ul><li>商品・消耗品の「定義」はブランド共通マスタ、<code>stock</code>/<code>reorder_point</code> は店舗別（<code>shop_id</code> 必須）。集中管理⇄店舗任せはブランド設定フラグで切替。</li></ul>
+          <h4>消耗品トラッキングレベル</h4>
+          <ul><li>項目ごとに <code>tracking_level: 1|2|3</code>。Lv2 は <code>menu_id × 使用量</code> を持ち会計確定で理論減算＋材料原価を売上分析へ。Lv3 は <code>lots[]</code>(入荷日/使用期限/開封後期限/残数) と FEFO 引当・期限アラート・廃棄。</li></ul>
+          <h4>在庫移動ログ（単一の真実）</h4>
+          <ul><li>全変動を <code>stock_movements</code> に記録：<code>入荷/販売/消費/棚卸調整/移動/廃棄</code>。現在庫はログ集計、または現在庫カラム＋ログで整合チェック。返品・会計取消は逆仕訳。</li></ul>
+          <h4>会計・給与連携</h4>
+          <ul><li>物販メニューに <code>product_id</code> を紐付け、会計確定で在庫減算＋<code>担当スタッフ</code>へ物販歩合（給与モジュール連携）。</li></ul>
+          <h4>店舗間移動・発注</h4>
+          <ul><li>移動は <code>発送→受領待ち→受領済</code>。発注は <code>発注→一部入荷→入荷済</code>＋仕入先マスタ＋定期発注（リードタイム考慮）＋発注書PDF/メール。</li></ul>
+          <h4>要決定</h4>
+          <ul><li>原価評価方法（移動平均/最終仕入/FIFO）。棚卸し差異の許容範囲。バーコード体系（JAN／自社ラベル）。HPB・サロンボード物販との突合要否。</li></ul>
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="overlay" onclick="if(event.target===this)closeModal()"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+/* ===== data ===== */
+const STORE = {
+  machida:{ name:"NAORU整体 町田店",
+    retail:[
+      {name:"高反発インソール",cat:"サポート用品",sku:"4582-INS-001",price:6800,cost:2600,stock:14,reorder:6,sold:9,staff:"天野"},
+      {name:"骨盤サポーター",cat:"サポート用品",sku:"4582-SUP-014",price:4500,cost:1700,stock:5,reorder:6,sold:7,staff:"佐久間"},
+      {name:"着圧ソックス",cat:"サポート用品",sku:"4582-SOC-021",price:2200,cost:780,stock:0,reorder:8,sold:18,staff:"天野"},
+      {name:"EMSパッド(交換用)",cat:"機器消耗",sku:"4582-EMS-103",price:3200,cost:1100,stock:22,reorder:10,sold:5,staff:"—"},
+      {name:"プロテイン 1kg",cat:"健康食品",sku:"4582-PRO-300",price:5400,cost:2900,stock:8,reorder:4,sold:6,staff:"佐久間"},
+      {name:"姿勢矯正クッション",cat:"サポート用品",sku:"4582-CUS-009",price:7800,cost:3400,stock:3,reorder:3,sold:4,staff:"天野"},
+    ],
+    consumable:[
+      {name:"業務用マッサージジェル 5L",cat:"施術材料",unit:"本",stock:6,reorder:3,level:2,menu:"全身整体",usage:"15ml/回",unitcost:120},
+      {name:"ペーパーシーツ ロール",cat:"衛生用品",unit:"巻",stock:2,reorder:5,level:1},
+      {name:"アルコール消毒液 1L",cat:"衛生用品",unit:"本",stock:9,reorder:4,level:1},
+      {name:"使い捨て手袋 (100枚)",cat:"衛生用品",unit:"箱",stock:4,reorder:3,level:1},
+      {name:"ラクトレ用パッド",cat:"機器消耗",unit:"枚",stock:0,reorder:12,level:2,menu:"楽トレ",usage:"2枚/回",unitcost:80},
+      {name:"水素吸入カニューレ",cat:"機器消耗",unit:"本",stock:15,reorder:8,level:1},
+      {name:"マッサージクリーム(冷暗所)",cat:"施術材料",unit:"個",stock:5,reorder:3,level:3,menu:"アロマ整体",usage:"10g/回",unitcost:90,
+        lots:[{lot:"LOT-2604A",recv:"2026/04/10",exp:"2026/07/10",opened:"—",qty:4,st:"ok"},
+              {lot:"LOT-2602B",recv:"2026/02/15",exp:"2026/06/28",opened:"2026/06/26",qty:1,st:"soon"}]},
+      {name:"美容鍼(使い捨て)",cat:"施術材料",unit:"箱",stock:1,reorder:4,level:3,menu:"美容鍼",usage:"1本/回",unitcost:40,
+        lots:[{lot:"LOT-2603C",recv:"2026/03/20",exp:"2026/06/18",opened:"—",qty:1,st:"expired"}]},
+    ],
+    orders:[
+      {no:"PO-2606-014",sup:"メディカル流通",date:"2026/06/18",eta:"2026/06/24",items:3,amount:48600,st:"open"},
+      {no:"PO-2606-009",sup:"ボディケア商事",date:"2026/06/12",eta:"2026/06/16",items:5,amount:71200,st:"partial"},
+      {no:"PO-2606-001",sup:"メディカル流通",date:"2026/06/03",eta:"2026/06/06",items:2,amount:23400,st:"done"},
+    ],
+    transfers:[
+      {no:"TR-2606-02",from:"本部",to:"NAORU整体 町田店",date:"2026/06/19",items:5,st:"receive"},
+      {no:"TR-2606-01",from:"NAORU整体 町田店",to:"NAORU整体 梅田店",date:"2026/06/18",items:3,st:"done"},
+    ],
+    stocktakes:[
+      {no:"ST-2606-01",date:"2026/06/01",scope:"全品目",gran:"全体",items:42,diff:-2,st:"done"},
+      {no:"ST-2605-01",date:"2026/05/01",scope:"物販のみ",gran:"カテゴリ別",items:18,diff:0,st:"done"},
+      {no:"ST-2606-02",date:"2026/06/22",scope:"消耗品のみ",gran:"循環(ABC)",items:24,diff:null,st:"draft"},
+    ],
+    movements:[
+      {dt:"2026/06/22 09:15",type:"販売",item:"着圧ソックス",qty:-1,ref:"担当: 天野 / 会計"},
+      {dt:"2026/06/22 10:40",type:"消費",item:"業務用マッサージジェル 5L",qty:-1,ref:"全身整体 / 会計連動 (15ml)"},
+      {dt:"2026/06/21 18:00",type:"入荷",item:"高反発インソール",qty:10,ref:"PO-2606-009"},
+      {dt:"2026/06/20 14:00",type:"棚卸調整",item:"ペーパーシーツ ロール",qty:-1,ref:"ST-2606-02"},
+      {dt:"2026/06/19 11:30",type:"廃棄",item:"美容鍼(使い捨て)",qty:-1,ref:"期限切れ LOT-2603C"},
+      {dt:"2026/06/18 16:00",type:"移動",item:"骨盤サポーター",qty:-3,ref:"→梅田店 TR-2606-01"},
+    ],
+    suppliers:[
+      {name:"メディカル流通",contact:"田中",lead:"3日",auto:true,cycle:"隔週(月)"},
+      {name:"ボディケア商事",contact:"佐藤",lead:"5日",auto:false,cycle:"—"},
+    ],
+  },
+  umeda:{ name:"NAORU整体 梅田店",
+    retail:[
+      {name:"高反発インソール",cat:"サポート用品",sku:"4582-INS-001",price:6800,cost:2600,stock:9,reorder:6,sold:12,staff:"森田"},
+      {name:"着圧ソックス",cat:"サポート用品",sku:"4582-SOC-021",price:2200,cost:780,stock:11,reorder:8,sold:21,staff:"森田"},
+      {name:"プロテイン 1kg",cat:"健康食品",sku:"4582-PRO-300",price:5400,cost:2900,stock:2,reorder:4,sold:8,staff:"久保"},
+      {name:"美容鍼ホームケアセット",cat:"美容",sku:"4582-BTY-050",price:9800,cost:4200,stock:6,reorder:3,sold:3,staff:"久保"},
+    ],
+    consumable:[
+      {name:"業務用マッサージジェル 5L",cat:"施術材料",unit:"本",stock:3,reorder:3,level:2,menu:"全身整体",usage:"15ml/回",unitcost:120},
+      {name:"アルコール消毒液 1L",cat:"衛生用品",unit:"本",stock:5,reorder:4,level:1},
+      {name:"美容鍼(使い捨て)",cat:"施術材料",unit:"箱",stock:4,reorder:4,level:3,menu:"美容鍼",usage:"1本/回",unitcost:40,
+        lots:[{lot:"LOT-2605D",recv:"2026/05/01",exp:"2026/08/01",opened:"—",qty:4,st:"ok"}]},
+    ],
+    orders:[{no:"PO-2606-022",sup:"メディカル流通",date:"2026/06/20",eta:"2026/06/25",items:2,amount:31000,st:"open"}],
+    transfers:[{no:"TR-2606-01",from:"NAORU整体 町田店",to:"NAORU整体 梅田店",date:"2026/06/18",items:3,st:"done"}],
+    stocktakes:[{no:"ST-2606-03",date:"2026/06/05",scope:"全品目",gran:"全体",items:21,diff:1,st:"done"}],
+    movements:[
+      {dt:"2026/06/22 11:20",type:"販売",item:"着圧ソックス",qty:-1,ref:"担当: 森田 / 会計"},
+      {dt:"2026/06/18 16:05",type:"移動",item:"骨盤サポーター",qty:3,ref:"←町田店 TR-2606-01"},
+    ],
+    suppliers:[{name:"メディカル流通",contact:"田中",lead:"3日",auto:true,cycle:"隔週(月)"}],
+  }
+};
+let currentShop="machida";
+let logFilter="all";
+const yen=n=>"¥"+n.toLocaleString("ja-JP");
+const now=()=>{const d=new Date();const p=x=>String(x).padStart(2,"0");return `2026/06/22 ${p(d.getHours())}:${p(d.getMinutes())}`;};
+
+function rstatus(it){if(it.stock===0)return{cls:"b-bad",txt:"在庫切れ"};if(it.stock<=it.reorder)return{cls:"b-warn",txt:"要発注"};return{cls:"b-ok",txt:"在庫あり"};}
+function scell(it){if(it.stock===0)return"zero";if(it.stock<=it.reorder)return"low";return"";}
+function lotStatus(s){return s==="expired"?{cls:"b-bad",txt:"期限切れ"}:s==="soon"?{cls:"b-amber",txt:"期限間近"}:{cls:"b-ok",txt:"正常"};}
+function minExpiry(it){if(it.level!==3||!it.lots||!it.lots.length)return null;let best=null,st="ok";it.lots.forEach(l=>{if(!best||l.exp<best){best=l.exp;st=l.st;}});return{exp:best,st};}
+
+function addMove(type,item,qty,ref){STORE[currentShop].movements.unshift({dt:now(),type,item,qty,ref});}
+
+function render(){
+  const d=STORE[currentShop];
+
+  /* alerts */
+  const reorderN=[...d.retail,...d.consumable].filter(x=>x.stock>0&&x.stock<=x.reorder).length;
+  const outN=[...d.retail,...d.consumable].filter(x=>x.stock===0).length;
+  let lotSoon=0,lotExp=0,lotCount=0;
+  d.consumable.forEach(c=>{if(c.level===3&&c.lots){c.lots.forEach(l=>{lotCount++;if(l.st==="soon")lotSoon++;if(l.st==="expired")lotExp++;});}});
+  document.getElementById("alertStrip").innerHTML=
+    `<div class="alert-chip ac-warn" onclick="switchTab('order')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></svg>要発注 <span class="n">${reorderN}</span></div>`+
+    `<div class="alert-chip ac-amber" onclick="switchTab('lot')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>期限間近 <span class="n">${lotSoon}</span></div>`+
+    `<div class="alert-chip ac-bad" onclick="switchTab('retail')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>在庫切れ <span class="n">${outN}</span></div>`+
+    `<div class="alert-chip ac-bad" onclick="switchTab('lot')" style="${lotExp?'':'opacity:.5'}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>期限切れ要廃棄 <span class="n">${lotExp}</span></div>`;
+
+  /* retail */
+  document.getElementById("tbody-retail").innerHTML=d.retail.map((it,i)=>{const s=rstatus(it);return `<tr>
+    <td><span class="prod-name">${it.name}</span></td><td><span class="muted">${it.cat}</span></td><td class="sku">${it.sku}</td>
+    <td class="num tabnum">${yen(it.price)}</td><td class="num tabnum">${yen(it.cost)}</td>
+    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted">${it.reorder}</td>
+    <td class="num"><span class="sold-link">${it.sold}</span></td><td><span class="staff-tag">${it.staff}</span></td>
+    <td><span class="badge ${s.cls}">${s.txt}</span></td>
+    <td><div class="row-actions"><button class="icon-btn" title="入荷" onclick="quickReceive('retail',${i})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button><button class="icon-btn" title="編集" onclick="toast('「${it.name}」の編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div></td></tr>`;}).join("");
+  document.getElementById("kpi-retail-value").textContent=yen(d.retail.reduce((a,it)=>a+it.cost*it.stock,0));
+  document.getElementById("kpi-retail-count").textContent=d.retail.length+" 商品";
+  document.getElementById("kpi-retail-reorder").textContent=d.retail.filter(it=>it.stock>0&&it.stock<=it.reorder).length;
+  document.getElementById("kpi-retail-out").textContent=d.retail.filter(it=>it.stock===0).length;
+  document.getElementById("kpi-retail-sales").textContent=yen(d.retail.reduce((a,it)=>a+it.price*it.sold,0));
+  document.getElementById("kpi-retail-sold").textContent=d.retail.reduce((a,it)=>a+it.sold,0)+" 点販売（会計連動）";
+  document.getElementById("cnt-retail").textContent=d.retail.length;
+
+  /* consumable */
+  document.getElementById("tbody-consumable").innerHTML=d.consumable.map((it,i)=>{
+    const s=rstatus(it);const lv=`<span class="lv-badge lv${it.level}">Lv${it.level}</span>`;
+    const link=it.level>=2&&it.menu?`<span class="link-tag"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/></svg>${it.menu}・${it.usage}</span>`:`<span class="muted">—</span>`;
+    const me=minExpiry(it);const exp=me?`<span class="badge ${lotStatus(me.st).cls}" style="font-weight:600">${me.exp}</span>`:`<span class="muted">—</span>`;
+    return `<tr><td><span class="prod-name">${it.name}</span></td><td><span class="muted">${it.cat}</span></td><td class="muted">${it.unit}</td>
+    <td class="num"><span class="stock-cell ${scell(it)}">${it.stock}</span></td><td class="num tabnum muted">${it.reorder}</td>
+    <td>${lv}</td><td>${link}</td><td>${exp}</td><td><span class="badge ${s.cls}">${s.txt}</span></td>
+    <td><div class="row-actions"><button class="icon-btn" title="入荷" onclick="quickReceive('consumable',${i})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></button><button class="icon-btn" title="編集" onclick="toast('「${it.name}」の編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div></td></tr>`;}).join("");
+  document.getElementById("kpi-cons-count").textContent=d.consumable.length;
+  document.getElementById("kpi-cons-reorder").textContent=d.consumable.filter(it=>it.stock>0&&it.stock<=it.reorder).length;
+  document.getElementById("kpi-cons-expiry").textContent=lotSoon+lotExp;
+  document.getElementById("kpi-cons-cost").textContent=yen(d.consumable.filter(c=>c.level>=2&&c.unitcost).reduce((a,c)=>a+c.unitcost*40,0));
+  document.getElementById("cnt-consumable").textContent=d.consumable.length;
+
+  /* lots */
+  const lotRows=[];d.consumable.forEach(c=>{if(c.level===3&&c.lots){c.lots.forEach((l,li)=>lotRows.push({c:c.name,l,li,cn:c.name}));}});
+  document.getElementById("tbody-lot").innerHTML=lotRows.length?lotRows.map(r=>{const st=lotStatus(r.l.st);
+    return `<tr><td><span class="prod-name">${r.c}</span></td><td class="sku" style="font-weight:600;color:var(--s900)">${r.l.lot}</td>
+    <td class="muted tabnum">${r.l.recv}</td><td class="tabnum">${r.l.exp}</td><td class="muted tabnum">${r.l.opened}</td>
+    <td class="num"><span class="stock-cell ${r.l.qty===0?'zero':''}">${r.l.qty}</span></td><td><span class="badge ${st.cls}">${st.txt}</span></td>
+    <td><div class="row-actions"><button class="icon-btn" title="消費" onclick="toast('${r.l.lot} を消費（FEFO）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/></svg></button><button class="icon-btn danger" title="廃棄" onclick="disposeLot('${r.cn}','${r.l.lot}')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></td></tr>`;}).join("")
+    :`<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">ロット・期限管理（Lv3）の品目がありません。</td></tr>`;
+  document.getElementById("kpi-lot-count").textContent=lotCount;
+  document.getElementById("kpi-lot-soon").textContent=lotSoon;
+  document.getElementById("kpi-lot-expired").textContent=lotExp;
+  document.getElementById("kpi-lot-disposed").textContent=d.movements.filter(m=>m.type==="廃棄").reduce((a,m)=>a+Math.abs(m.qty),0);
+  document.getElementById("cnt-lot").textContent=lotCount;
+
+  /* order */
+  const need=[...d.retail.map(x=>({n:x.name,s:x.stock,r:x.reorder})),...d.consumable.map(x=>({n:x.name,s:x.stock,r:x.reorder}))].filter(x=>x.s<=x.r);
+  document.getElementById("suggestBox").innerHTML=`<div class="sg-head"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>要発注リスト（発注点割れ ${need.length}件）</div>`+
+    `<div class="sg-list">`+need.slice(0,5).map(x=>`<div class="sg-row"><span class="nm">${x.n}</span><span class="qty">在庫 ${x.s} / 発注点 ${x.r}</span><button class="btn btn-outline" style="height:28px;padding:0 10px;font-size:12px" onclick="toast('「${x.n}」を発注に追加')">発注に追加</button></div>`).join("")+`</div>`+
+    `<div style="margin-top:10px;text-align:right"><button class="btn btn-gold" style="height:32px" onclick="toast('要発注リストから発注書を一括作成（モック）')">まとめて発注書を作成</button></div>`;
+  const stMap={open:["b-info","発注済"],partial:["b-warn","一部入荷"],done:["b-gray b-plain","入荷済"]};
+  document.getElementById("tbody-order").innerHTML=d.orders.map(o=>{const[cls,txt]=stMap[o.st];
+    const act=o.st==="done"?`<button class="icon-btn" title="発注書PDF" onclick="toast('${o.no} の発注書PDF（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v5h5"/></svg></button>`:`<button class="btn btn-outline" style="height:30px;padding:0 10px;font-size:12px" onclick="toast('${o.no} の入荷登録（モック）')">入荷登録</button>`;
+    return `<tr><td class="sku" style="font-weight:600;color:var(--s900)">${o.no}</td><td>${o.sup}</td><td class="muted tabnum">${o.date}</td><td class="tabnum">${o.eta}</td><td class="num tabnum">${o.items}</td><td class="num tabnum">${yen(o.amount)}</td><td><span class="badge ${cls}">${txt}</span></td><td>${act}</td></tr>`;}).join("");
+  const openOrders=d.orders.filter(o=>o.st!=="done");
+  document.getElementById("kpi-order-need").textContent=need.length;
+  document.getElementById("kpi-order-open").textContent=openOrders.length;
+  document.getElementById("kpi-order-eta").textContent=yen(openOrders.reduce((a,o)=>a+o.amount,0));
+  document.getElementById("kpi-order-auto").textContent=d.suppliers.filter(s=>s.auto).length;
+  document.getElementById("cnt-order").textContent=openOrders.length;
+
+  /* transfer */
+  const trMap={send:["b-info","発送済"],receive:["b-warn","受領待ち"],done:["b-gray b-plain","受領済"]};
+  document.getElementById("tbody-transfer").innerHTML=d.transfers.map(t=>{const[cls,txt]=trMap[t.st];
+    const incoming=t.to===d.name&&t.st==="receive";
+    const act=incoming?`<button class="btn btn-primary" style="height:30px;padding:0 10px;font-size:12px" onclick="toast('${t.no} を受領（在庫加算）')">受領する</button>`:`<button class="icon-btn" title="詳細" onclick="toast('${t.no} の明細（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+    return `<tr><td class="sku" style="font-weight:600;color:var(--s900)">${t.no}</td><td>${t.from}</td><td>${t.to}</td><td class="tabnum">${t.date}</td><td class="num tabnum">${t.items}</td><td><span class="badge ${cls}">${txt}</span></td><td>${act}</td></tr>`;}).join("");
+  document.getElementById("kpi-tr-open").textContent=d.transfers.filter(t=>t.st!=="done").length;
+  document.getElementById("kpi-tr-items").textContent=d.transfers.reduce((a,t)=>a+t.items,0);
+  document.getElementById("kpi-tr-receive").textContent=d.transfers.filter(t=>t.to===d.name&&t.st==="receive").length;
+  document.getElementById("cnt-transfer").textContent=d.transfers.filter(t=>t.st!=="done").length;
+
+  /* stocktake */
+  document.getElementById("tbody-stocktake").innerHTML=d.stocktakes.map(s=>{
+    const stB=s.st==="draft"?`<span class="badge b-warn">下書き</span>`:`<span class="badge b-gray b-plain">確定済</span>`;
+    let diff;if(s.diff===null)diff=`<span class="muted">—</span>`;else if(s.diff>0)diff=`<span class="plus">+${s.diff}</span>`;else if(s.diff<0)diff=`<span class="minus">${s.diff}</span>`;else diff=`<span class="muted">0</span>`;
+    const act=s.st==="draft"?`<button class="btn btn-primary" style="height:30px;padding:0 10px;font-size:12px" onclick="toast('${s.no} の入力を再開（モック）')">入力を再開</button>`:`<button class="icon-btn" title="差異明細" onclick="toast('${s.no} の差異明細（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+    return `<tr><td class="sku" style="font-weight:600;color:var(--s900)">${s.no}</td><td class="tabnum">${s.date}</td><td>${s.scope}</td><td><span class="link-tag">${s.gran}</span></td><td class="num tabnum">${s.items}</td><td class="num">${diff}</td><td>${stB}</td><td>${act}</td></tr>`;}).join("");
+  const done=d.stocktakes.filter(s=>s.st==="done");const last=done[0];
+  document.getElementById("kpi-stk-last").textContent=last?last.date:"—";
+  document.getElementById("kpi-stk-draft").textContent=d.stocktakes.filter(s=>s.st==="draft").length;
+  document.getElementById("kpi-stk-diff").textContent=last?(last.diff>0?"+"+last.diff:last.diff):"—";
+  document.getElementById("kpi-stk-items").textContent=d.retail.length+d.consumable.length;
+  document.getElementById("cnt-stocktake").textContent=d.stocktakes.length;
+
+  /* log */
+  const typeBadge={入荷:"b-ok",販売:"b-info",消費:"b-purple",棚卸調整:"b-gray b-plain",移動:"b-info",廃棄:"b-bad"};
+  const types=["all","入荷","販売","消費","棚卸調整","移動","廃棄"];
+  document.getElementById("logFilters").innerHTML=types.map(t=>`<button class="btn ${logFilter===t?'btn-primary':'btn-outline'}" style="height:32px" onclick="setLogFilter('${t}')">${t==="all"?"すべて":t}</button>`).join("");
+  const rows=d.movements.filter(m=>logFilter==="all"||m.type===logFilter);
+  document.getElementById("tbody-log").innerHTML=rows.length?rows.map(m=>`<tr><td class="muted tabnum">${m.dt}</td><td><span class="badge ${typeBadge[m.type]||'b-gray b-plain'}">${m.type}</span></td><td><span class="prod-name">${m.item}</span></td><td class="num"><span class="${m.qty>=0?'plus':'minus'}">${m.qty>=0?'+':''}${m.qty}</span></td><td class="muted">${m.ref}</td><td class="muted">${d.name.replace('NAORU整体 ','')}</td></tr>`).join(""):`<tr><td colspan="6" class="muted" style="text-align:center;padding:24px">該当するログがありません。</td></tr>`;
+  document.getElementById("cnt-log").textContent=d.movements.length;
+
+  /* suppliers (settings) */
+  document.getElementById("tbody-supplier").innerHTML=d.suppliers.map(s=>`<tr><td class="prod-name">${s.name}</td><td>${s.contact}</td><td class="num tabnum">${s.lead}</td><td>${s.auto?`<span class="badge b-ok">ON・${s.cycle}</span>`:`<span class="badge b-gray b-plain">OFF</span>`}</td><td><button class="icon-btn" title="編集" onclick="toast('${s.name} を編集（モック）')"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></td></tr>`).join("");
+}
+
+/* ===== interactions ===== */
+function switchShop(v){currentShop=v;render();toast(STORE[v].name+" の在庫を表示中");}
+function switchTab(t){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+t));}
+function setLogFilter(t){logFilter=t;render();}
+function pickCost(el){document.querySelectorAll("#costMethod .rc").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");toast("原価評価方法: "+el.dataset.v);}
+
+function demoSale(){const d=STORE[currentShop];const it=d.retail.find(x=>x.stock>0);if(!it){toast("販売可能な在庫がありません");return;}it.stock-=1;it.sold+=1;addMove("販売",it.name,-1,`担当: ${it.staff} / 会計`);render();toast(`会計確定：${it.name} を1点販売 → 在庫 ${it.stock}（担当 ${it.staff} に歩合計上）`);}
+function quickReceive(type,i){const it=STORE[currentShop][type][i];it.stock+=5;addMove("入荷",it.name,5,"手動入荷");render();toast(`${it.name} を +5 入荷登録`);}
+function disposeLot(cn,lot){const d=STORE[currentShop];const c=d.consumable.find(x=>x.name===cn);if(!c)return;const l=c.lots.find(x=>x.lot===lot);if(!l)return;const q=l.qty;c.stock=Math.max(0,c.stock-q);l.qty=0;l.st="expired";addMove("廃棄",cn,-q,`廃棄 ${lot}`);render();toast(`${cn}（${lot}）を廃棄 → 在庫から ${q} 除外・ログ記録`);}
+
+/* ===== modals ===== */
+function levelSel(n){
+  document.querySelectorAll('.lvopt').forEach(o=>o.classList.toggle('sel',o.dataset.lv==n));
+  document.getElementById('lv2fields').style.display=(n>=2)?'block':'none';
+  document.getElementById('lv3fields').style.display=(n==3)?'block':'none';
+}
+function scanMode(m,btn){document.querySelectorAll('#scanSeg button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');document.getElementById('scanModeLabel').textContent=m;}
+
+const MODALS={
+  scan:{title:"スキャン入力", body:`
+    <div class="seg" id="scanSeg">
+      <button class="on" onclick="scanMode('入荷',this)">入荷</button>
+      <button onclick="scanMode('販売',this)">販売</button>
+      <button onclick="scanMode('棚卸し',this)">棚卸し</button>
+    </div>
+    <div class="scan-cam"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg><span style="font-size:12.5px">カメラにバーコード／QRをかざす</span></div>
+    <div class="field"><label>手入力（JAN／自社ラベル）</label><input placeholder="4582-INS-001"></div>
+    <div style="font-size:12px;color:var(--s500);margin:4px 2px 6px"><span id="scanModeLabel">入荷</span>するアイテム</div>
+    <div class="scan-list">
+      <div class="sl-row"><span class="nm">高反発インソール</span><input class="inline-num" value="3"><span class="muted">点</span></div>
+      <div class="sl-row"><span class="nm">着圧ソックス</span><input class="inline-num" value="5"><span class="muted">点</span></div>
+    </div>
+    <div class="field-hint" style="margin-top:8px">スマホ・iPadのカメラでも読み取れます。棚卸しモードでは実在庫を一気に入力できます。</div>
+  `, save:"スキャン内容を反映しました"},
+
+  product:{title:"商品を追加", body:`
+    <div class="field"><label>商品名<span class="req">*</span></label><input placeholder="例：高反発インソール"></div>
+    <div class="field-row"><div class="field"><label>カテゴリ</label><select><option>サポート用品</option><option>健康食品</option><option>美容</option><option>機器消耗</option></select></div><div class="field"><label>JAN / SKU</label><input placeholder="4582-INS-001"></div></div>
+    <div class="field-row"><div class="field"><label>販売価格（円）<span class="req">*</span></label><input type="number" placeholder="6800"></div><div class="field"><label>原価（円）</label><input type="number" placeholder="2600"></div></div>
+    <div class="field-row"><div class="field"><label>初期在庫</label><input type="number" placeholder="0"></div><div class="field"><label>発注点</label><input type="number" placeholder="6"></div></div>
+    <div class="field"><label>会計メニュー紐付け（任意）</label><select><option>紐付けなし</option><option>物販：インソール</option></select><div class="field-hint">紐付けると会計確定時に在庫が自動減算され、担当に物販歩合が計上されます</div></div>
+  `, save:"商品を追加しました"},
+
+  consumable:{title:"消耗品・備品を追加", body:`
+    <div class="field"><label>品名<span class="req">*</span></label><input placeholder="例：業務用マッサージジェル 5L"></div>
+    <div class="field-row"><div class="field"><label>カテゴリ</label><select><option>施術材料</option><option>衛生用品</option><option>機器消耗</option></select></div><div class="field"><label>単位</label><input placeholder="本 / 箱 / 巻 / ml"></div></div>
+    <div class="field-row"><div class="field"><label>初期在庫</label><input type="number" placeholder="0"></div><div class="field"><label>発注点</label><input type="number" placeholder="3"></div></div>
+    <div class="field"><label>トラッキングレベル<span class="req">*</span></label>
+      <div class="lvopt sel" data-lv="1" onclick="levelSel(1)"><span class="rdot"></span><div><div class="lt">Lv.1 在庫数だけ</div><div class="ld">入荷・棚卸しで手動増減。ペーパー・手袋など。</div></div></div>
+      <div class="lvopt" data-lv="2" onclick="levelSel(2)"><span class="rdot"></span><div><div class="lt">Lv.2 メニュー連動の自動消費</div><div class="ld">会計確定で自動減算＋材料原価を分析へ。</div></div></div>
+      <div class="lvopt" data-lv="3" onclick="levelSel(3)"><span class="rdot"></span><div><div class="lt">Lv.3 ロット・有効期限管理</div><div class="ld">FEFO・期限アラート・廃棄記録まで。</div></div></div>
+    </div>
+    <div id="lv2fields" style="display:none">
+      <div class="field-row"><div class="field"><label>紐付けメニュー</label><select><option>全身整体</option><option>楽トレ</option><option>水素吸入</option><option>美容鍼</option></select></div><div class="field"><label>1回あたり使用量</label><input placeholder="15ml / 2枚"></div></div>
+    </div>
+    <div id="lv3fields" style="display:none">
+      <div class="field-row"><div class="field"><label>標準使用期限</label><input type="date"></div><div class="field"><label>開封後の有効日数</label><input type="number" placeholder="30"></div></div>
+      <div class="field-hint">入荷時にロット単位で期限を記録し、期限の近い順（FEFO）に消費します。</div>
+    </div>
+  `, save:"品目を追加しました"},
+
+  receive:{title:"入荷登録", body:`
+    <div class="field"><label>対象品目<span class="req">*</span></label><select><option>高反発インソール</option><option>骨盤サポーター</option><option>業務用マッサージジェル 5L</option><option>マッサージクリーム(冷暗所)</option></select></div>
+    <div class="field-row"><div class="field"><label>入荷数<span class="req">*</span></label><input type="number" placeholder="10"></div><div class="field"><label>入荷日</label><input type="date" value="2026-06-22"></div></div>
+    <div class="field"><label>ロット番号・使用期限（Lv3品目）</label><div class="field-row" style="margin-bottom:0"><input placeholder="LOT-2606X"><input type="date"></div><div class="field-hint">期限管理品目はロットごとに記録されます。</div></div>
+    <div class="field"><label>仕入先</label><select><option>メディカル流通</option><option>ボディケア商事</option></select></div>
+    <div class="field"><label>仕入原価（円・任意）</label><input type="number" placeholder="2600"><div class="field-hint">原価更新に利用（評価方法は設定に従う）</div></div>
+    <div class="field"><label>発注書と紐付け（任意）</label><select><option>紐付けなし</option><option>PO-2606-014</option><option>PO-2606-009</option></select></div>
+  `, save:"入荷を登録しました（在庫を加算・ログ記録）"},
+
+  order:{title:"発注を作成", body:`
+    <div class="field"><label>仕入先<span class="req">*</span></label><select><option>メディカル流通</option><option>ボディケア商事</option></select></div>
+    <div class="field-row"><div class="field"><label>発注日</label><input type="date" value="2026-06-22"></div><div class="field"><label>入荷予定日</label><input type="date"><div class="field-hint">リードタイムから自動算出</div></div></div>
+    <div class="field"><label>発注品目</label><div class="field-hint" style="margin-top:0">「要発注リスト」から自動追加もできます。</div></div>
+    <div class="field-row"><div class="field"><label>品目</label><select><option>着圧ソックス</option><option>ペーパーシーツ ロール</option><option>ラクトレ用パッド</option></select></div><div class="field"><label>数量</label><input type="number" placeholder="20"></div></div>
+    <div class="field"><label>メモ</label><input placeholder="納品先・備考など"></div>
+  `, save:"発注を作成しました"},
+
+  autoorder:{title:"定期発注の設定", body:`
+    <div class="field"><label>仕入先<span class="req">*</span></label><select><option>メディカル流通</option><option>ボディケア商事</option></select></div>
+    <div class="field"><label>発注サイクル</label><select><option>毎週</option><option selected>隔週</option><option>毎月</option></select></div>
+    <div class="field"><label>発注曜日</label><select><option>月</option><option>火</option><option>水</option><option>木</option><option>金</option></select></div>
+    <div class="field"><label>対象</label><select><option>発注点を下回った品目を自動で</option><option>固定の品目・数量</option></select><div class="field-hint">発注点割れの品目を自動で発注書化し、確認後に送信します。</div></div>
+  `, save:"定期発注を設定しました"},
+
+  transfer:{title:"店舗間移動を作成", body:`
+    <div class="field-row"><div class="field"><label>移動元<span class="req">*</span></label><select><option>本部</option><option>NAORU整体 町田店</option><option>NAORU整体 梅田店</option></select></div><div class="field"><label>移動先<span class="req">*</span></label><select><option>NAORU整体 梅田店</option><option>NAORU整体 町田店</option></select></div></div>
+    <div class="field"><label>移動日</label><input type="date" value="2026-06-22"></div>
+    <div class="field-row"><div class="field"><label>品目</label><select><option>骨盤サポーター</option><option>高反発インソール</option><option>業務用マッサージジェル 5L</option></select></div><div class="field"><label>数量</label><input type="number" placeholder="3"></div></div>
+    <div class="field-hint" style="background:var(--purple-bg);border:1px solid #ddd6fe;border-radius:7px;padding:10px 12px;color:#5b21b6">移動元の在庫が減り、移動先は「受領待ち」になります。受領操作で移動先の在庫に加算され、両店のログに記録されます。</div>
+  `, save:"店舗間移動を作成しました（受領待ち）"},
+
+  dispose:{title:"廃棄登録", body:`
+    <div class="field"><label>対象品目<span class="req">*</span></label><select><option>美容鍼(使い捨て)</option><option>マッサージクリーム(冷暗所)</option></select></div>
+    <div class="field"><label>ロット</label><select><option>LOT-2603C（期限切れ 2026/06/18）</option><option>LOT-2602B（期限間近）</option></select></div>
+    <div class="field-row"><div class="field"><label>廃棄数<span class="req">*</span></label><input type="number" placeholder="1"></div><div class="field"><label>廃棄日</label><input type="date" value="2026-06-22"></div></div>
+    <div class="field"><label>理由</label><select><option>期限切れ</option><option>破損</option><option>汚染</option><option>その他</option></select></div>
+    <div class="field-hint">在庫から除外し、ログに「廃棄」として記録します（廃棄ロスの集計対象）。</div>
+  `, save:"廃棄を登録しました（在庫除外・ログ記録）"},
+
+  stocktake:{title:"棚卸しを開始", body:`
+    <div class="field"><label>対象範囲<span class="req">*</span></label><select><option>全品目（物販＋消耗品）</option><option>物販のみ</option><option>消耗品のみ</option><option>カテゴリを指定</option></select></div>
+    <div class="field"><label>粒度</label>
+      <div class="seg"><button class="on" onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">全体</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">カテゴリ別</button><button onclick="this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">循環(ABC)</button></div>
+      <div class="field-hint">循環棚卸しは、回転の速い品目を高頻度で数える方式です。</div>
+    </div>
+    <div class="field"><label>差異の許容範囲</label><div style="display:flex;align-items:center;gap:8px"><input class="inline-num" value="3"><span class="muted">% 以内は自動承認、超過分のみ確認</span></div></div>
+    <div class="field"><label>実施日</label><input type="date" value="2026-06-22"></div>
+    <div class="field-hint" style="background:var(--info-bg);border:1px solid #cffafe;border-radius:7px;padding:10px 12px;color:#155e75">開始すると現在の理論在庫をスナップショットします。実在庫を入力（スキャン可）し、差異を確認のうえ確定すると「棚卸調整」としてログに反映されます。</div>
+  `, save:"棚卸しを開始しました（下書き）"},
+};
+
+function openModal(key){const m=MODALS[key];document.getElementById("modal").innerHTML=`
+  <div class="modal-head"><h3>${m.title}</h3><button class="close-x" onclick="closeModal()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="modal-body">${m.body}</div>
+  <div class="modal-foot"><button class="btn btn-outline" onclick="closeModal()">キャンセル</button><button class="btn btn-primary" onclick="closeModal();toast('${m.save}')">保存する</button></div>`;
+  document.getElementById("overlay").classList.add("open");}
+function closeModal(){document.getElementById("overlay").classList.remove("open");}
+
+function toast(msg){const w=document.getElementById("toastWrap");const e=document.createElement("div");e.className="toast";e.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>${msg}</span>`;w.appendChild(e);setTimeout(()=>{e.style.transition="opacity .3s";e.style.opacity="0";setTimeout(()=>e.remove(),300);},2600);}
+
+document.querySelector(".hamburger").addEventListener("click",()=>{const sb=document.querySelector(".sidebar");sb.style.display=(sb.style.display==="flex")?"none":"flex";if(sb.style.display==="flex"){sb.style.position="fixed";sb.style.zIndex="50";sb.style.left="0";sb.style.top="0";}});
+
+render();
+</script>
+</body>
+</html>
